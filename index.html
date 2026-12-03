@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#1f2430">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="盘货订货">
+  <title>盘货订货</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/icon-180.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input id="q" type="search" placeholder="搜索食材：名称 / 别名 / 拼音首字母" autocomplete="off" enterkeyhint="search">
+      <button id="qClear" class="icon-btn" aria-label="清空搜索" hidden>✕</button>
+    </div>
+    <div class="bar">
+      <div class="seg" role="tablist">
+        <button data-mode="swipe" role="tab">滑卡</button>
+        <button data-mode="list" role="tab">列表</button>
+      </div>
+      <div id="dayLabel" class="day"></div>
+      <button id="openOrder" class="order-btn">订货单 <span id="badge" class="badge">0</span></button>
+    </div>
+    <div id="tags" class="chips"></div>
+    <div id="statusChips" class="chips small"></div>
+  </header>
+
+  <main>
+    <section id="swipeView" class="view">
+      <div id="progress" class="progress"><div></div></div>
+      <div id="deck" class="deck"></div>
+      <div class="actions">
+        <button id="aUndo" class="act undo" aria-label="撤销">↶<small>撤销</small></button>
+        <button id="aSkip" class="act skip" aria-label="跳过">✕<small>跳过</small></button>
+        <button id="aHold" class="act hold" aria-label="待定">?<small>待定</small></button>
+        <button id="aAdd" class="act add" aria-label="订货">✓<small>订货</small></button>
+      </div>
+    </section>
+    <section id="listView" class="view">
+      <ul id="list" class="list"></ul>
+    </section>
+  </main>
+
+  <div id="sheet" class="sheet" hidden>
+    <div class="sheet-head">
+      <button id="closeOrder" class="icon-btn" aria-label="返回">‹</button>
+      <h2>订货单 <span id="sheetDay"></span></h2>
+      <button id="histBtn" class="link-btn">历史</button>
+    </div>
+    <div id="sheetBody" class="sheet-body"></div>
+    <div class="sheet-foot">
+      <button id="copyBtn" class="primary">复制文本</button>
+      <button id="resetBtn" class="ghost danger">清空今天</button>
+    </div>
+  </div>
+
+  <div id="qtyModal" class="modal" hidden>
+    <div class="panel" role="dialog" aria-modal="true">
+      <div class="ph"><b id="qmName"></b><span id="qmPos"></span><button class="icon-btn" data-close aria-label="关闭">✕</button></div>
+      <div class="sec">数量</div>
+      <div class="qbig">
+        <button data-step="-1">−</button>
+        <div class="qval"><input id="qmInput" inputmode="decimal" placeholder="0"><span id="qmUnitShow"></span></div>
+        <button data-step="1">+</button>
+      </div>
+      <div id="qmLast" class="lastrow"></div>
+      <div id="qmQuick" class="qgrid"></div>
+      <div class="sec">单位</div>
+      <div id="qmUnits" class="qgrid units"></div>
+      <div class="custom"><input id="qmCustom" placeholder="其他单位，如 板、提" maxlength="6"><button id="qmCustomOk" class="ghost">用这个</button></div>
+      <div class="pf"><button id="qmClear" class="ghost">清除</button><button id="qmOk" class="primary">确定</button></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="data/config.js"></script>
+  <script src="data/items.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/app.js"></script>
+  <!-- 可选：拼音库，只在新增食材没填 py 字段时用于自动生成拼音；加载失败不影响使用 -->
+  <script src="https://cdn.jsdelivr.net/npm/pinyin-pro@3.26.0/dist/index.js" async onload="window.App && App.onPinyinReady()"></script>
+</body>
+</html>
