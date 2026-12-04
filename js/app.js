@@ -76,7 +76,6 @@
   function visible() {
     const sel = DB.prefs.tags;
     let list = sel.length ? ITEMS.filter((it) => (it.tags || []).some((t) => sel.includes(t))) : ITEMS.slice();
-    if (bbqOnly() && DB.prefs.cat) list = list.filter((it) => it.cat === DB.prefs.cat);
     if (query.trim()) {
       const hits = Fuzzy.search(list, query) || [];
       list = hits;
@@ -107,8 +106,8 @@
       `<button class="chip ${sel.length ? "" : "on"}" data-tag="">全部 <span class="n">${ITEMS.length}</span></button>` +
       TAGS.map((t) => `<button class="chip ${sel.includes(t.name) ? "on" : ""}" data-tag="${esc(t.name)}"><span class="dot" style="background:${t.color}"></span>${esc(t.name)} <span class="n">${counts[t.name] || 0}</span></button>`).join("");
     const cc = $("#cats");
-    cc.style.display = bbqOnly() ? "" : "none";
-    if (bbqOnly()) {
+    cc.style.display = "none"; // 烧烤小分类只用于排序，不显示
+    if (false) {
       const bbq = ITEMS.filter((it) => (it.tags || []).includes("烧烤"));
       cc.innerHTML = `<button class="chip ${DB.prefs.cat ? "" : "on"}" data-cat="">全部烧烤 <span class="n">${bbq.length}</span></button>` +
         BBQ_CATS.map((c) => `<button class="chip ${DB.prefs.cat === c ? "on" : ""}" data-cat="${esc(c)}">${esc(c)} <span class="n">${bbq.filter((it) => it.cat === c).length}</span></button>`).join("");

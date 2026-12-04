@@ -2,11 +2,13 @@
 (function () {
   "use strict";
   const ALL = (window.ITEMS || []).filter((x) => x && x.id && x.name);
-  const ITEMS = ALL.filter((it) => (it.tags || []).includes("烧烤"));
+  const ITEMS0 = ALL.filter((it) => (it.tags || []).includes("烧烤"));
   const CATS = (window.BBQ_CATS || []).slice();
-  ITEMS.forEach((it) => { if (it.cat && !CATS.includes(it.cat)) CATS.push(it.cat); });
-  if (ITEMS.some((it) => !it.cat)) CATS.push("其他");
+  ITEMS0.forEach((it) => { if (it.cat && !CATS.includes(it.cat)) CATS.push(it.cat); });
+  if (ITEMS0.some((it) => !it.cat)) CATS.push("其他");
   const catOf = (it) => it.cat || "其他";
+  // 小分类只用来排序（同类挨在一起），页面上不显示
+  const ITEMS = ITEMS0.map((it, i) => [it, i]).sort((x, y) => CATS.indexOf(catOf(x[0])) - CATS.indexOf(catOf(y[0])) || x[1] - y[1]).map((x) => x[0]);
   const CUTOFF = Number(window.DAY_CUTOFF_HOUR ?? 5);
   const KEY = "bbq-skewer-v1";
   const ORDER_KEY = "bbq-inv-v1"; // 订货页的数据，用来“加入订货单”
@@ -65,7 +67,7 @@
   // ---------- 列表 ----------
   let query = "";
   function visible() {
-    let list = DB.prefs.cat ? ITEMS.filter((it) => catOf(it) === DB.prefs.cat) : ITEMS.slice();
+    let list = ITEMS.slice();
     const f = DB.prefs.filter;
     if (f === "need") list = list.filter((it) => need(it) > 0);
     else if (f === "todo") list = list.filter((it) => !counted(it));
@@ -87,9 +89,7 @@
   }
   function render() {
     $("#dayLabel").textContent = fmtDay(day);
-    $("#cats").innerHTML = `<button class="chip ${DB.prefs.cat ? "" : "on"}" data-cat="">全部 <span class="n">${ITEMS.length}</span></button>` +
-      CATS.map((c) => `<button class="chip ${DB.prefs.cat === c ? "on" : ""}" data-cat="${esc(c)}">${esc(c)} <span class="n">${ITEMS.filter((it) => catOf(it) === c).length}</span></button>`).join("");
-    const pool = DB.prefs.cat ? ITEMS.filter((it) => catOf(it) === DB.prefs.cat) : ITEMS;
+    const pool = ITEMS;
     const nNeed = pool.filter((it) => need(it) > 0).length, nTodo = pool.filter((it) => !counted(it)).length;
     $("#filters").innerHTML = [["all", "全部", pool.length], ["todo", "未盘", nTodo], ["need", "要穿", nNeed]]
       .map(([k, l, n]) => `<button class="chip ${DB.prefs.filter === k ? "on" : ""}" data-filter="${k}">${l} <span class="n">${n}</span></button>`).join("");
@@ -105,13 +105,7 @@
     const v = visible();
     const o = orderDB(); const od = ((o.days || {})[day] || {}).items || {};
     if (!v.length) { $("#list").innerHTML = `<div class="hint" style="padding:40px 0">${query.trim() ? `没找到“${esc(query)}”` : DB.prefs.filter === "need" ? "没有要穿的，都够了" : DB.prefs.filter === "todo" ? "都盘完了" : "这个分类下还没有食材"}</div>`; return; }
-    let h = "";
-    if (query.trim()) h = v.map((it) => rowHtml(it, od[it.id] && od[it.id].s === "add")).join("");
-    else CATS.forEach((c) => {
-      const g = v.filter((it) => catOf(it) === c); if (!g.length) return;
-      h += `<div class="grp"><span>${esc(c)}</span><span>${g.length} 项</span></div>` + g.map((it) => rowHtml(it, od[it.id] && od[it.id].s === "add")).join("");
-    });
-    $("#list").innerHTML = h;
+    $("#list").innerHTML = v.map((it) => rowHtml(it, od[it.id] && od[it.id].s === "add")).join("");
   }
 
   // ---------- 数字弹框 ----------
@@ -170,15 +164,14 @@
   // ---------- 文本 ----------
   function stockText() {
     let out = `【烤串库存】${fmtDay(day)}\n`;
-    CATS.forEach((c) => {
-      const g = ITEMS.filter((it) => catOf(it) === c && fieldsOf(it).some((f) => has(peek(it.id)[f])));
-      if (!g.length) return;
-      out += `\n— ${c} —\n` + g.map((it) => {
+    {
+      const g = ITEMS.filter((it) => fieldsOf(it).some((f) => has(peek(it.id)[f])));
+      out += "\n" + g.map((it) => {
         const r = peek(it.id); const n = need(it);
         const parts = fieldsOf(it).filter((f) => has(r[f])).map((f) => `${FIELD[f]}${r[f]}${unitOf(it, f)}`);
         return `${it.name} ${parts.join(" / ")}${n ? `（还要穿${n}串）` : ""}`;
       }).join("\n") + "\n";
-    });
+    }
     const nd = ITEMS.filter((it) => need(it) > 0);
     if (nd.length) out += `\n【要穿】` + nd.map((it) => `${it.name}${need(it)}串`).join("、");
     return out.trim();
@@ -186,7 +179,7 @@
   function needText() {
     const nd = ITEMS.filter((it) => need(it) > 0);
     if (!nd.length) return "";
-    return `【${fmtDay(day)} 要穿的串】\n` + CATS.map((c) => nd.filter((it) => catOf(it) === c).map((it) => `${it.name} ${need(it)}串`).join("\n")).filter(Boolean).join("\n");
+    return `【${fmtDay(day)} 要穿的串】\n` + nd.map((it) => `${it.name} ${need(it)}串`).join("\n");
   }
   async function copyText(t) {
     try { await navigator.clipboard.writeText(t); return true; } catch (e) {
@@ -196,7 +189,6 @@
   }
 
   // ---------- 事件 ----------
-  $("#cats").addEventListener("click", (e) => { const b = e.target.closest("[data-cat]"); if (!b) return; DB.prefs.cat = b.dataset.cat; save(); render(); });
   $("#filters").addEventListener("click", (e) => { const b = e.target.closest("[data-filter]"); if (!b) return; DB.prefs.filter = b.dataset.filter; save(); render(); });
   const q = $("#q");
   q.addEventListener("input", () => { query = q.value; $("#qClear").hidden = !query; render(); });
