@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#1f2430">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>烤串库存</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/icon-180.png">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/skewer.css">
+</head>
+<body>
+  <header class="top">
+    <div class="sk-title">
+      <a href="index.html" class="back">‹ 订货</a>
+      <b>烤串库存</b>
+      <span id="dayLabel" class="day"></span>
+    </div>
+    <div class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input id="q" type="search" placeholder="搜索烤串：名称 / 别名 / 拼音首字母" autocomplete="off" enterkeyhint="search">
+      <button id="qClear" class="icon-btn" aria-label="清空搜索" hidden>✕</button>
+    </div>
+    <div id="cats" class="chips"></div>
+    <div id="filters" class="chips small"></div>
+  </header>
+
+  <main class="sk-main">
+    <div id="summary" class="sk-summary"></div>
+    <div id="list"></div>
+  </main>
+
+  <div class="sheet-foot sk-foot">
+    <button id="copyBtn" class="primary">复制盘点</button>
+    <button id="needBtn" class="ghost">复制要穿的</button>
+  </div>
+
+  <div id="numModal" class="modal" hidden>
+    <div class="panel" role="dialog" aria-modal="true">
+      <div class="ph"><b id="nmName"></b><span id="nmField"></span><button class="icon-btn" data-close aria-label="关闭">✕</button></div>
+      <div class="qbig">
+        <button data-step="-1">−</button>
+        <div class="qval"><input id="nmInput" inputmode="decimal" placeholder="0"><span id="nmUnit"></span></div>
+        <button data-step="1">+</button>
+      </div>
+      <div id="nmHint" class="lastrow"></div>
+      <div id="nmQuick" class="qgrid"></div>
+      <div class="pf"><button id="nmClear" class="ghost">清除</button><button id="nmOk" class="ghost">确定</button><button id="nmNext" class="primary">下一个 ›</button></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="data/config.js"></script>
+  <script src="data/items.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/skewer.js"></script>
+</body>
+</html>
