@@ -1,4 +1,4 @@
-// 烤串库存：每种烤串记“已穿（串）”和“未穿（原料单位）”；不穿串的烧烤食材只记一个库存
+// 烤串库存：每种烤串记“已穿”和“未穿”；不穿串的烧烤食材只记一个库存。默认单位是盒（config 里 SKEWER_UNIT），弹框里可按食材改
 (function () {
   "use strict";
   const ALL = (window.ITEMS || []).filter((x) => x && x.id && x.name);
@@ -45,10 +45,13 @@
   function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 1600); }
   const buzz = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 
-  // 字段：a = 已穿(串)，r = 未穿(原料单位)，s = 库存(不穿串的)，t = 目标串数(长期保存)
+  // 字段：a = 已穿，r = 未穿，s = 库存(不穿串的)，t = 已穿的目标数(长期保存，单位跟已穿一样)
   const fieldsOf = (it) => (it.skewer ? ["a", "r"] : ["s"]);
-  const FIELD = { a: "已穿", r: "未穿", s: "库存", t: "备货目标（已穿）" };
-  const unitOf = (it, f) => (f === "a" || f === "t" ? "串" : it.unit || "");
+  const FIELD = { a: "已穿", r: "未穿", s: "库存", t: "目标（已穿）" };
+  const DEF_UNIT = window.SKEWER_UNIT || "盒";
+  const SK_UNITS = (window.SKEWER_UNITS || ["盒", "串", "斤", "袋", "个", "只"]).slice();
+  DB.units = DB.units || {}; // 按“食材:字段”记住改过的单位
+  const unitOf = (it, f) => DB.units[`${it.id}:${f === "t" ? "a" : f}`] || DEF_UNIT;
   const need = (it) => { const t = DB.targets[it.id]; if (!it.skewer || !t) return 0; return Math.max(0, t - (peek(it.id).a || 0)); };
   const counted = (it) => fieldsOf(it).every((f) => has(peek(it.id)[f]));
 
@@ -80,10 +83,10 @@
   }
   function rowHtml(it, ordered) {
     const t = DB.targets[it.id]; const n = need(it);
-    const badge = it.skewer && t ? (n > 0 ? `<span class="needb">还要穿 ${n} 串</span>` : has(peek(it.id).a) ? `<span class="okb">够了</span>` : "") : "";
+    const badge = it.skewer && t ? (n > 0 ? `<span class="needb">还要穿 ${n} ${esc(unitOf(it, "a"))}</span>` : has(peek(it.id).a) ? `<span class="okb">够了</span>` : "") : "";
     const cls = it.skewer && t && has(peek(it.id).a) ? (n > 0 ? "need" : "done") : "";
     return `<div class="sk-row ${cls}" data-id="${esc(it.id)}">
-      <div class="sk-l1"><button class="sk-name" data-target>${esc(it.name)} ${badge}${it.skewer ? `<small>${t ? `目标 ${t} 串` : "设目标"}</small>` : ""}</button>
+      <div class="sk-l1"><button class="sk-name" data-target>${esc(it.name)} ${badge}${it.skewer ? `<small>${t ? `目标 ${t} ${esc(unitOf(it, "a"))}` : "设目标"}</small>` : ""}</button>
       <button class="sk-ord ${ordered ? "on" : ""}" data-order>${ordered ? "✓ 已订" : "订"}</button></div>
       <div class="sk-l2 ${it.skewer ? "" : "one"}">${fieldsOf(it).map((f) => cntBtn(it, f)).join("")}</div></div>`;
   }
@@ -94,11 +97,9 @@
     $("#filters").innerHTML = [["all", "全部", pool.length], ["todo", "未盘", nTodo], ["need", "要穿", nNeed]]
       .map(([k, l, n]) => `<button class="chip ${DB.prefs.filter === k ? "on" : ""}" data-filter="${k}">${l} <span class="n">${n}</span></button>`).join("");
 
-    const totalA = ITEMS.reduce((s, it) => s + (peek(it.id).a || 0), 0);
     const allNeed = ITEMS.filter((it) => need(it) > 0);
     const pd = prevDay();
     $("#summary").innerHTML = `<div class="stat"><b>${ITEMS.filter(counted).length}/${ITEMS.length}</b>已盘</div>
-      <div class="stat"><b>${Math.round(totalA * 100) / 100}</b>已穿(串)</div>
       <div class="stat ${allNeed.length ? "warn" : ""}"><b>${allNeed.length}</b>项要穿</div>
       ${pd && !Object.keys(today()).length ? `<button class="ghost" data-copyprev>沿用 ${fmtDay(pd).split(" ")[0]} 的数</button>` : ""}`;
 
@@ -110,7 +111,9 @@
 
   // ---------- 数字弹框 ----------
   let nm = null; // { id, f, v }
-  const QUICK = { a: [0, 5, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100], t: [10, 20, 30, 40, 50, 60, 80, 100, 120, 150, 200, 300], r: [0, 0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 20], s: [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20] };
+  // 快捷数字按单位给：串数一般大，盒/斤等一般小
+  const quickFor = (f, u) => u === "串" ? (f === "t" ? [10, 20, 30, 40, 50, 60, 80, 100, 120, 150, 200, 300] : [0, 5, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100])
+    : (f === "t" ? [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30] : [0, 0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 12]);
   function seq() { // 盘点顺序：当前列表里每个食材的每个字段
     const out = []; visible().forEach((it) => fieldsOf(it).forEach((f) => out.push([it.id, f]))); return out;
   }
@@ -127,7 +130,9 @@
     $("#nmUnit").textContent = unitOf(it, nm.f);
     const pd = prevDay(); const pv = pd && DB.days[pd][nm.id] && DB.days[pd][nm.id][nm.f];
     $("#nmHint").innerHTML = nm.f !== "t" && has(pv) ? `<button class="chip-l" data-prev="${esc(pv)}">昨天：${esc(pv)}${esc(unitOf(it, nm.f))}</button>` : "";
-    $("#nmQuick").innerHTML = QUICK[nm.f].map((n) => `<button class="qk ${has(nm.v) && Number(nm.v) === n ? "on" : ""}" data-q="${n}">${n}</button>`).join("");
+    const u = unitOf(it, nm.f);
+    $("#nmUnits").innerHTML = nm.f === "t" ? "" : SK_UNITS.concat(SK_UNITS.includes(u) ? [] : [u]).map((x) => `<button class="qk ${x === u ? "on" : ""}" data-u="${esc(x)}">${esc(x)}</button>`).join("");
+    $("#nmQuick").innerHTML = quickFor(nm.f, u).map((n) => `<button class="qk ${has(nm.v) && Number(nm.v) === n ? "on" : ""}" data-q="${n}">${n}</button>`).join("");
     $("#nmNext").style.display = nm.f === "t" ? "none" : "";
     $("#nmOk").className = nm.f === "t" ? "primary" : "ghost";
   }
@@ -142,6 +147,7 @@
     if (e.target.id === "numModal" || e.target.closest("[data-close]")) return closeNum();
     const b = e.target.closest("button"); if (!b || !nm) return;
     if (b.dataset.q != null) { nm.v = Number(b.dataset.q); buzz(8); }
+    else if (b.dataset.u != null) { const key = `${nm.id}:${nm.f}`; if (b.dataset.u === DEF_UNIT) delete DB.units[key]; else DB.units[key] = b.dataset.u; save(); buzz(8); }
     else if (b.dataset.prev != null) nm.v = Number(b.dataset.prev);
     else if (b.dataset.step) { const n = (num(nm.v) || 0) + Number(b.dataset.step); nm.v = Math.max(0, Math.round(n * 100) / 100); }
     else if (b.id === "nmClear") { nm.v = ""; commit(); return closeNum(); }
@@ -169,17 +175,17 @@
       out += "\n" + g.map((it) => {
         const r = peek(it.id); const n = need(it);
         const parts = fieldsOf(it).filter((f) => has(r[f])).map((f) => `${FIELD[f]}${r[f]}${unitOf(it, f)}`);
-        return `${it.name} ${parts.join(" / ")}${n ? `（还要穿${n}串）` : ""}`;
+        return `${it.name} ${parts.join(" / ")}${n ? `（还要穿${n}${unitOf(it, "a")}）` : ""}`;
       }).join("\n") + "\n";
     }
     const nd = ITEMS.filter((it) => need(it) > 0);
-    if (nd.length) out += `\n【要穿】` + nd.map((it) => `${it.name}${need(it)}串`).join("、");
+    if (nd.length) out += `\n【要穿】` + nd.map((it) => `${it.name}${need(it)}${unitOf(it, "a")}`).join("、");
     return out.trim();
   }
   function needText() {
     const nd = ITEMS.filter((it) => need(it) > 0);
     if (!nd.length) return "";
-    return `【${fmtDay(day)} 要穿的串】\n` + nd.map((it) => `${it.name} ${need(it)}串`).join("\n");
+    return `【${fmtDay(day)} 要穿的串】\n` + nd.map((it) => `${it.name} ${need(it)}${unitOf(it, "a")}`).join("\n");
   }
   async function copyText(t) {
     try { await navigator.clipboard.writeText(t); return true; } catch (e) {
@@ -209,7 +215,7 @@
   });
   $("#copyBtn").addEventListener("click", async () => toast((await copyText(stockText())) ? "盘点已复制" : "复制失败"));
   $("#needBtn").addEventListener("click", async () => {
-    const t = needText(); if (!t) return toast("还没有要穿的（先给烤串设目标串数）");
+    const t = needText(); if (!t) return toast("还没有要穿的（先点食材名设目标）");
     toast((await copyText(t)) ? "要穿的清单已复制" : "复制失败");
   });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { const d = bizDate(); if (d !== day) { day = d; render(); toast("新的一天"); } else render(); } });
