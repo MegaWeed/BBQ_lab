@@ -31,3 +31,18 @@ body { display: flex; flex-direction: column; }
 .sk-foot { flex: none; }
 .pf #nmOk { flex: none; }
 @media (prefers-color-scheme: dark) { .needb { background: #3a2518; } .okb { background: #1c3328; } }
+
+/* ---------- 平板 / iPad ---------- */
+@media (min-width: 768px) {
+  .sk-title b { font-size: 20px; }
+  .sk-main { padding: 16px 24px 30px; }
+  .sk-summary, #list { max-width: 1200px; margin-left: auto; margin-right: auto; }
+  .sk-summary { margin-bottom: 12px; }
+  #list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
+  #list .hint { grid-column: 1 / -1; }
+  .sk-row { margin: 0; }
+  .sk-foot { justify-content: center; }
+}
+@media (min-width: 1100px) {
+  #list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
