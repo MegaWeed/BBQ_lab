@@ -47,12 +47,19 @@
 
   // 字段：a = 已穿，r = 未穿，s = 库存(不穿串的)，t = 已穿的目标数(长期保存，单位跟已穿一样)
   const fieldsOf = (it) => (it.skewer ? ["a", "r"] : ["s"]);
-  const FIELD = { a: "已穿", r: "未穿", s: "库存", t: "目标（已穿）" };
+  const FIELD = { a: "已穿", r: "未穿", s: "库存", t: "目标" };
   const DEF_UNIT = window.SKEWER_UNIT || "盒";
   const SK_UNITS = (window.SKEWER_UNITS || ["盒", "串", "斤", "袋", "个", "只"]).slice();
   DB.units = DB.units || {}; // 按“食材:字段”记住改过的单位
-  const unitOf = (it, f) => DB.units[`${it.id}:${f === "t" ? "a" : f}`] || DEF_UNIT;
+  const unitOf = (it, f) => DB.units[`${it.id}:${f === "t" ? (it.skewer ? "a" : "s") : f}`] || DEF_UNIT;
   const need = (it) => { const t = DB.targets[it.id]; if (!it.skewer || !t) return 0; return Math.max(0, t - (peek(it.id).a || 0)); };
+  // 要进多少：穿串的 = 目标 − 已穿 − 未穿（已穿和未穿单位一样才能算；单位不同时，未穿为 0 就按要穿的数算）；不穿串的 = 目标 − 库存
+  function restock(it) {
+    const t = DB.targets[it.id]; if (!t) return 0; const r = peek(it.id);
+    if (!it.skewer) return Math.max(0, Math.round((t - (r.s || 0)) * 100) / 100);
+    if (unitOf(it, "a") === unitOf(it, "r")) return Math.max(0, Math.round((t - (r.a || 0) - (r.r || 0)) * 100) / 100);
+    return r.r ? 0 : need(it);
+  }
   const counted = (it) => fieldsOf(it).every((f) => has(peek(it.id)[f]));
 
   // 订货单联动
@@ -83,10 +90,11 @@
   }
   function rowHtml(it, ordered) {
     const t = DB.targets[it.id]; const n = need(it);
-    const badge = it.skewer && t ? (n > 0 ? `<span class="needb">还要穿 ${n} ${esc(unitOf(it, "a"))}</span>` : has(peek(it.id).a) ? `<span class="okb">够了</span>` : "") : "";
-    const cls = it.skewer && t && has(peek(it.id).a) ? (n > 0 ? "need" : "done") : "";
+    const main = it.skewer ? "a" : "s"; const gap = it.skewer ? n : restock(it);
+    const badge = t ? (gap > 0 ? `<span class="needb">${it.skewer ? "还要穿" : "差"} ${gap} ${esc(unitOf(it, main))}</span>` : has(peek(it.id)[main]) ? `<span class="okb">够了</span>` : "") : "";
+    const cls = t && has(peek(it.id)[main]) ? (gap > 0 ? "need" : "done") : "";
     return `<div class="sk-row ${cls}" data-id="${esc(it.id)}">
-      <div class="sk-l1"><button class="sk-name" data-target>${esc(it.name)} ${badge}${it.skewer ? `<small>${t ? `目标 ${t} ${esc(unitOf(it, "a"))}` : "设目标"}</small>` : ""}</button>
+      <div class="sk-l1"><button class="sk-name" data-target>${esc(it.name)} ${badge}<small>${t ? `目标 ${t} ${esc(unitOf(it, main))}` : "设目标"}</small></button>
       <button class="sk-ord ${ordered ? "on" : ""}" data-order>${ordered ? "✓ 已订" : "订"}</button></div>
       <div class="sk-l2 ${it.skewer ? "" : "one"}">${fieldsOf(it).map((f) => cntBtn(it, f)).join("")}</div></div>`;
   }
@@ -182,11 +190,46 @@
     if (nd.length) out += `\n【要穿】` + nd.map((it) => `${it.name}${need(it)}${unitOf(it, "a")}`).join("、");
     return out.trim();
   }
-  function needText() {
-    const nd = ITEMS.filter((it) => need(it) > 0);
-    if (!nd.length) return "";
-    return `【${fmtDay(day)} 要穿的串】\n` + nd.map((it) => `${it.name} ${need(it)}${unitOf(it, "a")}`).join("\n");
+  // ---------- 汇总：要串 / 要进 / 差多少 ----------
+  function summary() {
+    const chuan = ITEMS.filter((it) => need(it) > 0);
+    const jin = ITEMS.filter((it) => restock(it) > 0);
+    const withT = ITEMS.filter((it) => DB.targets[it.id]);
+    const ok = withT.filter((it) => !need(it) && !restock(it) && has(peek(it.id)[it.skewer ? "a" : "s"]));
+    const noT = ITEMS.length - withT.length;
+    const todo = withT.filter((it) => !counted(it)).length;
+    return { chuan, jin, ok, noT, todo };
   }
+  function summaryText() {
+    const S = summary();
+    let out = `【烤串汇总】${fmtDay(day)}\n`;
+    out += `\n要串：\n` + (S.chuan.length ? S.chuan.map((it) => `${it.name} 差${need(it)}${unitOf(it, "a")}`).join("\n") : "（没有）") + "\n";
+    out += `\n要进：\n` + (S.jin.length ? S.jin.map((it) => `${it.name} 差${restock(it)}${unitOf(it, it.skewer ? "a" : "s")}`).join("\n") : "（没有）");
+    return out.trim();
+  }
+  function renderSummary() {
+    const S = summary(); const o = orderDB(); const od = ((o.days || {})[day] || {}).items || {};
+    const row = (it, n, u, sub, ord) => `<div class="orow" data-id="${esc(it.id)}"><div class="nm">${esc(it.name)}<small>${sub}</small></div>
+      <span class="qpill">差 ${n}${esc(u)}</span>${ord ? `<button class="sk-ord ${od[it.id] && od[it.id].s === "add" ? "on" : ""}" data-order>${od[it.id] && od[it.id].s === "add" ? "✓ 已订" : "订"}</button>` : ""}</div>`;
+    let h = "";
+    if (S.todo) h += `<div class="hint" style="text-align:left;margin-bottom:8px">还有 ${S.todo} 样设了目标但今天没盘，按 0 算。</div>`;
+    h += `<h4>要串 <span>${S.chuan.length} 样</span></h4>` + (S.chuan.length ? S.chuan.map((it) => { const r = peek(it.id); return row(it, need(it), unitOf(it, "a"), `已穿 ${r.a || 0} / 目标 ${DB.targets[it.id]}${esc(unitOf(it, "a"))}`, false); }).join("") : `<div class="hint" style="padding:10px 0">都够了</div>`);
+    h += `<h4>要进 <span>${S.jin.length} 样</span></h4>` + (S.jin.length ? S.jin.map((it) => { const r = peek(it.id); const u = unitOf(it, it.skewer ? "a" : "s");
+      const sub = it.skewer ? `已穿 ${r.a || 0}${esc(unitOf(it, "a"))} + 未穿 ${r.r || 0}${esc(unitOf(it, "r"))} / 目标 ${DB.targets[it.id]}${esc(u)}` : `库存 ${r.s || 0} / 目标 ${DB.targets[it.id]}${esc(u)}`;
+      return row(it, restock(it), u, sub, true); }).join("") : `<div class="hint" style="padding:10px 0">都够了</div>`);
+    h += `<h4>够了 <span>${S.ok.length} 样</span></h4><div class="hint" style="text-align:left">${S.ok.map((it) => esc(it.name)).join("、") || "—"}</div>`;
+    if (S.noT) h += `<div class="hint" style="text-align:left;margin-top:14px">另有 ${S.noT} 样没设目标，不算在汇总里。点食材名就能设。</div>`;
+    $("#sumBody").innerHTML = h;
+    $("#sumDay").textContent = fmtDay(day);
+  }
+  $("#sumBtn").addEventListener("click", () => { renderSummary(); $("#sumSheet").hidden = false; });
+  $("#sumClose").addEventListener("click", () => { $("#sumSheet").hidden = true; render(); });
+  $("#sumBody").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-order]"); if (!b) return;
+    const id = b.closest("[data-id]").dataset.id; const on = toggleOrder(id); buzz(10);
+    toast(on ? `已加入订货单：${byId[id].name}` : `已移出订货单：${byId[id].name}`); renderSummary();
+  });
+  $("#sumCopy").addEventListener("click", async () => toast((await copyText(summaryText())) ? "汇总已复制" : "复制失败"));
   async function copyText(t) {
     try { await navigator.clipboard.writeText(t); return true; } catch (e) {
       const ta = document.createElement("textarea"); ta.value = t; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
@@ -211,13 +254,9 @@
     const c = e.target.closest("[data-f]");
     if (c) return openNum(id, c.dataset.f);
     if (e.target.closest("[data-order]")) { const on = toggleOrder(id); buzz(10); toast(on ? `已加入订货单：${byId[id].name}` : `已移出订货单：${byId[id].name}`); return render(); }
-    if (e.target.closest("[data-target]") && byId[id].skewer) openNum(id, "t");
+    if (e.target.closest("[data-target]")) openNum(id, "t");
   });
   $("#copyBtn").addEventListener("click", async () => toast((await copyText(stockText())) ? "盘点已复制" : "复制失败"));
-  $("#needBtn").addEventListener("click", async () => {
-    const t = needText(); if (!t) return toast("还没有要穿的（先点食材名设目标）");
-    toast((await copyText(t)) ? "要穿的清单已复制" : "复制失败");
-  });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { const d = bizDate(); if (d !== day) { day = d; render(); toast("新的一天"); } else render(); } });
 
   render();

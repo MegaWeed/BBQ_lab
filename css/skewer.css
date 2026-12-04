@@ -32,6 +32,9 @@ body { display: flex; flex-direction: column; }
 .pf #nmOk { flex: none; }
 .sk-units { grid-template-columns: repeat(6, 1fr); margin-top: 12px; }
 .sk-units:empty { display: none; }
+.sum-btn { color: var(--accent); }
+#sumBody .orow .nm small { font-weight: 400; }
+#sumBody .qpill { color: var(--accent); }
 @media (prefers-color-scheme: dark) { .needb { background: #3a2518; } .okb { background: #1c3328; } }
 
 /* ---------- 平板 / iPad ---------- */

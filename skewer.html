@@ -36,7 +36,7 @@
 
   <div class="sheet-foot sk-foot">
     <button id="copyBtn" class="primary">复制盘点</button>
-    <button id="needBtn" class="ghost">复制要穿的</button>
+    <button id="sumBtn" class="ghost sum-btn">汇总</button>
   </div>
 
   <div id="numModal" class="modal" hidden>
@@ -52,6 +52,16 @@
       <div id="nmUnits" class="qgrid units sk-units"></div>
       <div class="pf"><button id="nmClear" class="ghost">清除</button><button id="nmOk" class="ghost">确定</button><button id="nmNext" class="primary">下一个 ›</button></div>
     </div>
+  </div>
+
+  <div id="sumSheet" class="sheet" hidden>
+    <div class="sheet-head">
+      <button id="sumClose" class="icon-btn" aria-label="返回">‹</button>
+      <h2>汇总 <span id="sumDay"></span></h2>
+      <span class="icon-btn"></span>
+    </div>
+    <div id="sumBody" class="sheet-body"></div>
+    <div class="sheet-foot"><button id="sumCopy" class="primary">复制汇总</button></div>
   </div>
 
   <div id="toast" class="toast"></div>
