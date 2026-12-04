@@ -55,6 +55,7 @@ window.ITEMS = [
   {"id": "tb15", "name": "鸡架", "aliases": ["鸡骨架", "鸡骨"], "tags": ["铁板"], "unit": "斤", "stock": null, "image": "", "py": "ji jia"},
   {"id": "tb16", "name": "紫菜", "aliases": ["海苔", "紫菜片"], "tags": ["铁板"], "unit": "袋", "stock": null, "image": "", "py": "zi cai"},
   {"id": "tb17", "name": "牛肚", "aliases": ["毛肚", "百叶", "牛百叶"], "tags": ["铁板"], "unit": "斤", "stock": null, "image": "", "py": "niu du"},
+  {"id": "tb35", "name": "牛腩", "aliases": ["牛腩肉", "牛肋条", "肋条"], "tags": ["铁板"], "unit": "斤", "stock": null, "image": "", "py": "niu nan"},
   {"id": "tb18", "name": "羊肉", "aliases": ["羊肉片", "羊肉卷"], "tags": ["铁板"], "unit": "斤", "stock": null, "image": "", "py": "yang rou"},
   {"id": "tb19", "name": "羊杂", "aliases": ["羊杂碎", "羊下水"], "tags": ["铁板"], "unit": "斤", "stock": null, "image": "", "py": "yang za"},
   {"id": "tb20", "name": "火鸡面", "aliases": ["三养火鸡面", "火鸡拉面"], "tags": ["铁板"], "unit": "包", "stock": null, "image": "", "py": "huo ji mian"},
