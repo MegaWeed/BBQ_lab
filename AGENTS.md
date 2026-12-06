@@ -27,11 +27,14 @@
 ```
 index.html              订货页（主页面）
 skewer.html             烤串库存页
+hours.html              工时计算页
 css/style.css           订货页样式（含 iPad 布局、深色模式）
 css/skewer.css          烤串库存页样式（在 style.css 之上追加）
+css/hours.css           工时页样式（在 style.css 之上追加）
 js/search.js            模糊搜索（全局对象 Fuzzy），两个页面共用
 js/app.js               订货页全部逻辑（IIFE，暴露 window.App）
 js/skewer.js            烤串库存页全部逻辑（IIFE）
+js/hours.js             工时页全部逻辑（IIFE，不依赖食材数据）
 data/config.js          部门标签、单位、换日时间、烧烤小分类
 data/items.js           食材数据
 img/                    图标（icon.svg / icon-180/192/512.png），食材图片也放这里
@@ -42,7 +45,7 @@ AGENTS.md               本文件
 ```
 
 脚本加载顺序（两个页面都一样，不要打乱）：
-`data/config.js` → `data/items.js` → `js/search.js` → `js/app.js` 或 `js/skewer.js`。
+`data/config.js` → `data/items.js` → `js/search.js` → `js/app.js` 或 `js/skewer.js`（工时页只加载 `js/hours.js`）。
 `index.html` 末尾还异步加载了 jsdelivr 上的 `pinyin-pro`，只给没填 `py` 的食材兜底生成拼音；离线也要能正常用。
 
 ---
@@ -90,6 +93,7 @@ AGENTS.md               本文件
 | key | 页面 | 结构 |
 | --- | --- | --- |
 | `bbq-inv-v1` | 订货页 | `{ days: { "YYYY-MM-DD": { items: { [id]: { s: "add"\|"skip"\|"hold", q, u } }, note } }, prefs: {...}, last: { [id]: { q, u } } }`，保留最近 30 天 |
+| `bbq-hours-v1` | 工时页 | `{ weeks: { "周一的日期 YYYY-MM-DD": { "0"~"6"(周一~周日): { in: "HH:MM", out: "HH:MM" } } }, who: 名字 }`，保留最近 26 周 |
 | `bbq-skewer-v1` | 烤串页 | `{ days: { "YYYY-MM-DD": { [id]: { a: 已穿, r: 未穿, s: 库存 } } }, targets: { [id]: 目标（单位同已穿） }, units: { "id:字段": 改过的单位 }, prefs }` |
 
 烤串页的「订」按钮会直接读写 `bbq-inv-v1`，两个页面共用一张订货单。
@@ -114,6 +118,11 @@ AGENTS.md               本文件
 - 穿串食材记「已穿」和「未穿」；不穿串的只记「库存」。默认单位是「盒」（`config.js` 的 `SKEWER_UNIT`），弹框里可按食材、按字段改单位并记在 `units` 里。
 - 点数字弹大框，「下一个 ›」连续盘点；可「沿用上次的数」；点名字设目标（单位同已穿），显示「还要穿 N 盒」，有「要穿」筛选。
 - 底部「复制盘点」和「汇总」。汇总页分「要串」（目标 − 已穿）、「要进」（穿串的：目标 − 已穿 − 未穿，两者单位不同时未穿为 0 才按要串数算；不穿串的：目标 − 库存）和「够了」，要进的可直接「订」。不穿串的食材也能设目标。
+
+工时页 `hours.html`：
+- 周一到周日七行，每天「来」「走」两个时间（原生时间选择器盖在自定义显示上），自动算当天小时数和本周合计；走 ≤ 来 时按跨夜加 24 小时。
+- 可翻上一周/下一周；顶部可填名字；「复制」整周文字；「清空本周」要点两下。
+- 订货页顶栏有「工时」入口。
 
 布局：手机优先；`min-width: 768px` 和 `1100px` 两档是 iPad/平板布局；支持深色模式和 iPhone 安全区。**任何 UI 改动都要在手机竖屏宽度（约 375px）和 iPad 宽度（约 820px / 1180px）下都看一遍。**
 
