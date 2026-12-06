@@ -1,0 +1,53 @@
+/* 工时页 */
+body { display: flex; flex-direction: column; }
+.hr-title { display: flex; align-items: center; gap: 10px; }
+.hr-title b { font-size: 18px; flex: none; }
+.back { color: var(--accent); text-decoration: none; font-size: 15px; font-weight: 600; padding: 6px 0; flex: none; }
+.who { flex: 1; min-width: 0; margin-left: auto; max-width: 180px; border: 0; outline: 0; border-radius: 10px; padding: 8px 10px; font-size: 16px; background: rgba(255,255,255,.1); color: var(--head-ink); text-align: right; }
+.who::placeholder { color: rgba(244,243,239,.45); }
+.hr-week { display: flex; align-items: center; gap: 8px; }
+.wk-btn { width: 44px; height: 40px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,.25); color: var(--head-ink); font-size: 22px; flex: none; }
+.wk-label { flex: 1; text-align: center; display: flex; flex-direction: column; line-height: 1.25; }
+.wk-label b { font-size: 16px; }
+.wk-label span { font-size: 12px; opacity: .65; }
+.wk-label span button { color: var(--accent); font-size: 12px; font-weight: 600; padding: 0 4px; }
+.hr-main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 10px 10px 20px; }
+.hr-day { background: var(--card); border-radius: 14px; padding: 10px; margin-bottom: 8px; display: grid; grid-template-columns: 58px 1fr 1fr 74px; gap: 8px; align-items: center; border-left: 5px solid transparent; }
+.hr-day.has { border-left-color: var(--add); }
+.hr-day.today { box-shadow: 0 0 0 2px var(--accent) inset; }
+.hr-d { line-height: 1.2; }
+.hr-d b { display: block; font-size: 17px; }
+.hr-d small { font-size: 12px; color: var(--muted); }
+.hr-t { position: relative; background: var(--bg); border-radius: 12px; padding: 5px 10px 7px; min-width: 0; min-height: 54px; }
+.hr-t label { display: block; font-size: 12px; color: var(--muted); }
+.hr-t .v { display: block; font-size: 21px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.hr-t.blank .v { font-size: 15px; font-weight: 500; color: var(--muted); padding-top: 3px; }
+/* 原生时间选择器盖在上面但看不见：点一下就弹出手机自带的时间选择 */
+.hr-t input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; margin: 0; font-size: 16px; -webkit-appearance: none; appearance: none; cursor: pointer; }
+.hr-h { text-align: right; line-height: 1.2; }
+.hr-h b { display: block; font-size: 18px; color: var(--add); }
+.hr-h small { font-size: 11px; color: var(--muted); }
+.hr-h .x { display: inline-block; font-size: 12px; color: var(--muted); padding: 6px 0 0; text-decoration: underline; }
+.hr-hint { margin: 10px 6px 0; }
+.hr-foot { align-items: center; flex: none; }
+.hr-total { flex: none; display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.hr-total span { font-size: 12px; color: var(--muted); }
+.hr-total b { font-size: 18px; white-space: nowrap; }
+.hr-total small { font-size: 12px; color: var(--muted); }
+.hr-foot .ghost { flex: none; }
+@media (max-width: 360px) { .hr-day { grid-template-columns: 50px 1fr 1fr 64px; gap: 6px; } .hr-t .v { font-size: 18px; } }
+@media (prefers-color-scheme: dark) { .who { background: rgba(255,255,255,.08); } }
+
+/* ---------- 平板 / iPad ---------- */
+@media (min-width: 768px) {
+  .hr-title b { font-size: 20px; }
+  .hr-main { padding: 18px 24px 30px; }
+  .hr-days, .hr-hint { max-width: 760px; margin-left: auto; margin-right: auto; }
+  .hr-day { grid-template-columns: 90px 1fr 1fr 110px; gap: 12px; padding: 12px 16px; }
+  .hr-d b { font-size: 19px; }
+  .hr-t .v { font-size: 24px; }
+  .hr-h b { font-size: 22px; }
+  .hr-foot { justify-content: center; }
+  .hr-total { flex: none; width: 260px; }
+  .hr-foot .primary { flex: none; width: 200px; }
+}

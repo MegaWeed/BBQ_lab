@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#1f2430">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>工时</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/icon-180.png">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/hours.css">
+</head>
+<body>
+  <header class="top">
+    <div class="hr-title">
+      <a href="index.html" class="back">‹ 订货</a>
+      <b>工时</b>
+      <input id="who" class="who" placeholder="名字（可不填）" autocomplete="off" maxlength="20">
+    </div>
+    <div class="hr-week">
+      <button id="prevWk" class="wk-btn" aria-label="上一周">‹</button>
+      <div class="wk-label"><b id="wkLabel"></b><span id="wkSub"></span></div>
+      <button id="nextWk" class="wk-btn" aria-label="下一周">›</button>
+    </div>
+  </header>
+
+  <main class="hr-main">
+    <div id="days" class="hr-days"></div>
+    <div class="hint hr-hint">点时间设置「来」和「走」，自动算工时。走的时间比来的早，按过了半夜算。</div>
+  </main>
+
+  <div class="sheet-foot hr-foot">
+    <div class="hr-total"><span>本周合计</span><b id="total">共0小时</b><small id="totalSub"></small></div>
+    <button id="copyBtn" class="primary">复制</button>
+    <button id="clearBtn" class="ghost">清空本周</button>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="js/hours.js"></script>
+</body>
+</html>
