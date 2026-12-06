@@ -6,6 +6,19 @@ window.TAGS = [
   { name: "铁板", color: "#4a6fd1" },
   { name: "通用", color: "#7a7f8c" }
 ];
+// 菜品类型：食材的第二种分类（肉类、海鲜、蔬菜……），顶部可以在“区域”和“类型”之间切换。食材的 type 填这里的名字
+window.TYPES = [
+  { name: "肉类", color: "#c0392b" },
+  { name: "海鲜", color: "#2a8fa8" },
+  { name: "蔬菜", color: "#2e9d6a" },
+  { name: "豆制品", color: "#b8a03a" },
+  { name: "面制品", color: "#c7921a" },
+  { name: "速冻小吃", color: "#7a5cc7" },
+  { name: "蛋奶", color: "#d4a017" },
+  { name: "调料", color: "#b0603a" },
+  { name: "干货", color: "#8a6d4a" },
+  { name: "其他", color: "#7a7f8c" }
+];
 // 每天几点前算“前一天”（凌晨下班时仍记在当天的单子上）
 window.DAY_CUTOFF_HOUR = 5;
 

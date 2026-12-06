@@ -59,6 +59,9 @@ input { font: inherit; color: inherit; }
 .chip.on { background: var(--head-ink); color: var(--head); border-color: var(--head-ink); font-weight: 600; }
 .chip .n { opacity: .6; font-size: 12px; }
 .chips.small .chip { padding: 4px 11px; font-size: 13px; }
+.chip.by-switch { padding: 3px; gap: 0; border-color: rgba(255,255,255,.35); }
+.chip.by-switch b { padding: 3px 10px; border-radius: 999px; font-weight: 500; }
+.chip.by-switch b.on { background: var(--head-ink); color: var(--head); font-weight: 700; }
 
 main { flex: 1; position: relative; min-height: 0; }
 .view { position: absolute; inset: 0; display: none; }

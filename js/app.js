@@ -12,6 +12,10 @@
     if (!TAGS.some((x) => x.name === t)) TAGS.push({ name: t, color: palette[TAGS.length % palette.length] });
   }));
   const tagColor = (t) => (TAGS.find((x) => x.name === t) || {}).color || "#888";
+  // 菜品类型（第二种分类）：没填 type 的算“其他”
+  const TYPES = (window.TYPES || []).slice();
+  ITEMS.forEach((it) => { const t = it.type || "其他"; if (!TYPES.some((x) => x.name === t)) TYPES.push({ name: t, color: palette[TYPES.length % palette.length] }); });
+  const typeOf = (it) => it.type || "其他";
   Fuzzy.prepare(ITEMS);
   const byId = Object.fromEntries(ITEMS.map((x) => [x.id, x]));
 
@@ -19,11 +23,14 @@
   let DB;
   try { DB = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { DB = {}; }
   DB.days = DB.days || {};
-  DB.prefs = Object.assign({ mode: "swipe", tags: [], status: "all", cat: "" }, DB.prefs || {});
+  DB.prefs = Object.assign({ mode: "swipe", tags: [], status: "all", cat: "", by: "tag", types: [] }, DB.prefs || {});
   const BBQ_CATS = (window.BBQ_CATS || []).slice();
   ITEMS.forEach((it) => { if (it.cat && !BBQ_CATS.includes(it.cat)) BBQ_CATS.push(it.cat); });
   const bbqOnly = () => DB.prefs.tags.length === 1 && DB.prefs.tags[0] === "烧烤";
   DB.prefs.tags = DB.prefs.tags.filter((t) => TAGS.some((x) => x.name === t));
+  DB.prefs.types = (DB.prefs.types || []).filter((t) => TYPES.some((x) => x.name === t));
+  if (DB.prefs.by !== "type") DB.prefs.by = "tag";
+  const byType = () => DB.prefs.by === "type";
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} };
 
   function bizDate(d = new Date()) {
@@ -74,8 +81,9 @@
   const undoStack = [];
 
   function visible() {
-    const sel = DB.prefs.tags;
-    let list = sel.length ? ITEMS.filter((it) => (it.tags || []).some((t) => sel.includes(t))) : ITEMS.slice();
+    let list;
+    if (byType()) { const sel = DB.prefs.types; list = sel.length ? ITEMS.filter((it) => sel.includes(typeOf(it))) : ITEMS.slice(); }
+    else { const sel = DB.prefs.tags; list = sel.length ? ITEMS.filter((it) => (it.tags || []).some((t) => sel.includes(t))) : ITEMS.slice(); }
     if (query.trim()) {
       const hits = Fuzzy.search(list, query) || [];
       list = hits;
@@ -99,12 +107,14 @@
     document.querySelectorAll(".seg button").forEach((b) => b.classList.toggle("on", b.dataset.mode === DB.prefs.mode));
     $("#swipeView").classList.toggle("on", DB.prefs.mode === "swipe");
     $("#listView").classList.toggle("on", DB.prefs.mode === "list");
-    const sel = DB.prefs.tags;
+    const T = byType();
+    const sel = T ? DB.prefs.types : DB.prefs.tags;
     const counts = {};
-    ITEMS.forEach((it) => (it.tags || []).forEach((t) => (counts[t] = (counts[t] || 0) + 1)));
+    ITEMS.forEach((it) => (T ? [typeOf(it)] : it.tags || []).forEach((t) => (counts[t] = (counts[t] || 0) + 1)));
     $("#tags").innerHTML =
+      `<button class="chip by-switch" data-by aria-label="切换分类方式"><b class="${T ? "" : "on"}">区域</b><b class="${T ? "on" : ""}">类型</b></button>` +
       `<button class="chip ${sel.length ? "" : "on"}" data-tag="">全部 <span class="n">${ITEMS.length}</span></button>` +
-      TAGS.map((t) => `<button class="chip ${sel.includes(t.name) ? "on" : ""}" data-tag="${esc(t.name)}"><span class="dot" style="background:${t.color}"></span>${esc(t.name)} <span class="n">${counts[t.name] || 0}</span></button>`).join("");
+      (T ? TYPES : TAGS).filter((t) => !T || counts[t.name]).map((t) => `<button class="chip ${sel.includes(t.name) ? "on" : ""}" data-tag="${esc(t.name)}"><span class="dot" style="background:${t.color}"></span>${esc(t.name)} <span class="n">${counts[t.name] || 0}</span></button>`).join("");
     const cc = $("#cats");
     cc.style.display = "none"; // 烧烤小分类只用于排序，不显示
     if (false) {
@@ -262,7 +272,10 @@
   // ---------- 订货单 ----------
   let histView = null; // null=今天; 'list'=历史列表; 日期=查看某天
   let resetArm = false;
+  // 订货单按当前选的分类方式分组（区域 / 类型）
+  const groupOrder = () => (byType() ? TYPES : TAGS).map((t) => t.name).concat("其他");
   function groupOf(it) {
+    if (byType()) return typeOf(it);
     const order = TAGS.map((t) => t.name);
     const ts = (it.tags || []).slice().sort((a, b) => order.indexOf(a) - order.indexOf(b));
     return ts[0] || "其他";
@@ -274,7 +287,7 @@
       const it = byId[id]; if (!it || r.s !== "add") return;
       (groups[groupOf(it)] = groups[groupOf(it)] || []).push(r.q ? `${it.name} ${qtyText(r)}` : `${it.name}（数量未填）`);
     });
-    const order = TAGS.map((t) => t.name).concat("其他");
+    const order = groupOrder();
     let out = `【订货单】${fmtDay(dayKey, 1)} 到货\n`;
     const keys = order.filter((k) => groups[k]);
     if (!keys.length) out += "（暂无订货）\n";
@@ -313,7 +326,7 @@
     const items = today().items;
     const adds = [], holds = [];
     ITEMS.forEach((it) => { const r = items[it.id]; if (!r) return; if (r.s === "add") adds.push(it); else if (r.s === "hold") holds.push(it); });
-    const order = TAGS.map((t) => t.name).concat("其他");
+    const order = groupOrder();
     const groups = {};
     adds.forEach((it) => (groups[groupOf(it)] = groups[groupOf(it)] || []).push(it));
     let h = "";
@@ -360,9 +373,10 @@
     DB.prefs.mode = b.dataset.mode; save(); resetRound(); renderAll();
   });
   $("#tags").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-tag]"); if (!b) return;
-    const t = b.dataset.tag; const sel = DB.prefs.tags;
-    if (!t) DB.prefs.tags = [];
+    const b = e.target.closest("[data-tag],[data-by]"); if (!b) return;
+    if (b.hasAttribute("data-by")) { DB.prefs.by = byType() ? "tag" : "type"; save(); resetRound(); renderAll(); return; }
+    const t = b.dataset.tag; const sel = byType() ? DB.prefs.types : DB.prefs.tags;
+    if (!t) sel.length = 0;
     else if (sel.includes(t)) sel.splice(sel.indexOf(t), 1);
     else sel.push(t);
     save(); resetRound(); renderAll();
@@ -429,7 +443,7 @@
   // ---------- 数量 / 单位弹框 ----------
   let qm = null; // { id, batch, q, u }
   function orderedAdds() {
-    const items = today().items; const order = TAGS.map((t) => t.name).concat("其他");
+    const items = today().items; const order = groupOrder();
     return ITEMS.filter((it) => items[it.id] && items[it.id].s === "add")
       .sort((x, y) => order.indexOf(groupOf(x)) - order.indexOf(groupOf(y)));
   }
