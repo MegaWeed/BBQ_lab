@@ -217,6 +217,8 @@ main { flex: 1; position: relative; min-height: 0; }
 
 .skewer-link { flex: none; padding: 8px 10px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,.3); color: var(--head-ink); text-decoration: none; font-size: 14px; font-weight: 600; }
 @media (max-width: 380px) { .day { display: none; } .bar { justify-content: space-between; } }
+.bar > * { white-space: nowrap; }
+@media (max-width: 400px) { .bar { gap: 6px; } .seg button { padding: 7px 11px; } .skewer-link { padding: 8px 8px; } .order-btn { padding: 8px 9px; gap: 4px; } }
 
 /* ---------- 平板 / iPad（≥768px）：铺满全屏，多栏 ---------- */
 @media (min-width: 768px) {
