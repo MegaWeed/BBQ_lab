@@ -19,10 +19,11 @@ window.TAX = { gst: 0.05, pstAlc: 0.10 };
 // port 写 "TCP:打印机IP"（打印机关机后按住 FEED 再开机，打出的单子上有 IP）。
 // groups 是这台打印机负责的菜单大类（下面 MENU 的 group 名），"*" 表示其他没分配的都打到这台。
 window.PRINTERS = [
-  { name: "后厨", port: "TCP:192.168.0.207", groups: "*" }
+  { name: "凉菜", port: "TCP:192.168.0.207", groups: ["凉菜"] },
+  { name: "炒菜", port: "TCP:192.168.0.205", groups: "*" }
 ];
 // 结账时给客人的小票打到哪台（填上面的 name）
-window.RECEIPT_PRINTER = "后厨";
+window.RECEIPT_PRINTER = "炒菜";
 
 // 付款方式（结账时选，晚上对账按方式分开合计）
 window.PAY_METHODS = ["刷卡", "现金", "转账", "其他"];
