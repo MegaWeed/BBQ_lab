@@ -20,6 +20,7 @@ window.TAX = { gst: 0.05, pstAlc: 0.10 };
 // groups 是这台打印机负责的菜单大类（下面 MENU 的 group 名），"*" 表示其他没分配的都打到这台。
 window.PRINTERS = [
   { name: "凉菜", port: "TCP:192.168.0.207", groups: ["凉菜"] },
+  { name: "烧烤", port: "TCP:192.168.0.203", groups: ["烧烤"] },
   { name: "炒菜", port: "TCP:192.168.0.205", groups: "*" }
 ];
 // 结账时给客人的小票打到哪台（填上面的 name）
