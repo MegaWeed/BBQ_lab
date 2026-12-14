@@ -1,0 +1,384 @@
+// 点单 / 结账：选桌 → 按分类点菜 → 账单（税、合计）→ 结账存进历史；历史按营业日看当天总账，可复制成文字
+(function () {
+  "use strict";
+  const KEY = "bbq-pos-v1";
+  const KEEP_DAYS = 120;
+  const CUTOFF = Number(window.DAY_CUTOFF_HOUR ?? 5);
+  const TAX = Object.assign({ gst: 0.05, pstAlc: 0.10 }, window.TAX || {});
+  const PAYS = window.PAY_METHODS || ["刷卡", "现金", "其他"];
+  const TABLES = window.TABLES || [];
+  const MENU = window.MENU || [];
+
+  // ---------- 菜单展开成一维 ----------
+  const cents = (p) => Math.round(Number(p) * 100);
+  const ITEMS = [];
+  MENU.forEach((g) => (g.sections || []).forEach((s) => (s.items || []).forEach((it) => {
+    ITEMS.push({ name: it.name, p: cents(it.price), a: !!(it.alc ?? s.alc), opts: it.opts || null, group: g.group, sec: s.name, aliases: [g.group + s.name] });
+  })));
+  const prep = () => { if (window.Fuzzy) Fuzzy.prepare(ITEMS); };
+  prep();
+
+  // ---------- 存储：{ open: { 桌号: { items: [{n,o,p,a,q}], note, t0 } }, days: { "YYYY-MM-DD": [账单] } } ----------
+  let DB;
+  function load() {
+    try { DB = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { DB = {}; }
+    DB.open = DB.open || {}; DB.days = DB.days || {};
+  }
+  load();
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { toast("保存失败：手机存储满了？"); } };
+  (function prune() { const ks = Object.keys(DB.days).sort(); while (ks.length > KEEP_DAYS) delete DB.days[ks.shift()]; })();
+
+  // ---------- 工具 ----------
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const money = (c) => (c < 0 ? "-" : "") + "$" + (Math.abs(c) / 100).toFixed(2);
+  const pad = (n) => String(n).padStart(2, "0");
+  const dkey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const bizDay = (t) => dkey(new Date(new Date(t).getTime() - CUTOFF * 3600e3));
+  const hhmm = (t) => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const WK = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+  const fmtDay = (k) => { const [y, m, d] = k.split("-").map(Number); const dt = new Date(y, m - 1, d); return `${m}月${d}日 ${WK[dt.getDay()]}`; };
+  const shiftDay = (k, n) => { const [y, m, d] = k.split("-").map(Number); return dkey(new Date(y, m - 1, d + n)); };
+  const lineName = (l) => l.n + (l.o ? `（${l.o}）` : "");
+  const same = (l, it, o) => l.n === it.name && l.p === it.p && (l.o || "") === (o || "");
+  let toastT;
+  function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 1600); }
+  async function copyText(t) {
+    try { await navigator.clipboard.writeText(t); return true; } catch (e) {
+      const ta = document.createElement("textarea"); ta.value = t; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e2) {} ta.remove(); return ok;
+    }
+  }
+  // 危险操作点两下才生效
+  function twoTap(btn, again, fn) {
+    if (btn.dataset.armed) { delete btn.dataset.armed; clearTimeout(btn._t); btn.textContent = btn.dataset.label; fn(); return; }
+    btn.dataset.label = btn.textContent; btn.dataset.armed = "1"; btn.textContent = again;
+    btn._t = setTimeout(() => { delete btn.dataset.armed; btn.textContent = btn.dataset.label; }, 3000);
+  }
+
+  // ---------- 计算 ----------
+  function calc(items) {
+    let sub = 0, alc = 0, n = 0;
+    for (const l of items) { const s = l.p * l.q; sub += s; if (l.a) alc += s; n += l.q; }
+    const gst = Math.round(sub * TAX.gst), pst = Math.round(alc * TAX.pstAlc);
+    return { sub, alc, gst, pst, total: sub + gst + pst, n };
+  }
+  const pct = (r) => `${Math.round(r * 1000) / 10}%`;
+  function sumRows(c) {
+    return `<div class="ps-row"><span>小计</span><b>${money(c.sub)}</b></div>
+      <div class="ps-row"><span>GST ${pct(TAX.gst)}</span><b>${money(c.gst)}</b></div>
+      ${c.pst ? `<div class="ps-row"><span>PST ${pct(TAX.pstAlc)}（酒水 ${money(c.alc)}）</span><b>${money(c.pst)}</b></div>` : ""}
+      <div class="ps-row total"><span>合计</span><b>${money(c.total)}</b></div>`;
+  }
+  function billText(b) {
+    const c = calc(b.items);
+    let out = `${b.no ? "#" + b.no + " " : ""}桌号 ${b.t}　${b.t0 ? hhmm(b.t0) + "–" : ""}${b.t1 ? hhmm(b.t1) : "未结账"}${b.pay ? "　" + b.pay : ""}\n`;
+    for (const l of b.items) out += `  ${lineName(l)}${l.a ? "[酒]" : ""} ×${l.q}  @${(l.p / 100).toFixed(2)} = ${(l.p * l.q / 100).toFixed(2)}\n`;
+    if (b.note) out += `  备注：${b.note}\n`;
+    out += `  小计 ${money(c.sub)}　GST ${money(c.gst)}${c.pst ? "　PST(酒水) " + money(c.pst) : ""}　合计 ${money(c.total)}\n`;
+    return out;
+  }
+
+  // ---------- 视图切换（用网址 # 记住当前桌，手机返回键可回到桌台） ----------
+  let cur = null; // 当前桌号
+  const validTable = (t) => TABLES.some((g) => t.startsWith(g.g) && +t.slice(g.g.length) >= 1 && +t.slice(g.g.length) <= g.n);
+  function route() {
+    const t = decodeURIComponent(location.hash.slice(1));
+    cur = t && validTable(t) ? t : null;
+    $("#vTables").classList.toggle("on", !cur);
+    $("#vOrder").classList.toggle("on", !!cur);
+    $("#cart").classList.remove("open");
+    closeModals();
+    if (cur) { query = ""; $("#q").value = ""; $("#qClear").hidden = true; renderOrder(); } else renderTables();
+  }
+  const go = (t) => { location.hash = t ? encodeURIComponent(t) : ""; };
+
+  // ---------- 桌台 ----------
+  function renderTables() {
+    let h = "";
+    for (const g of TABLES) {
+      h += `<div class="ps-tg"><h3>${esc(g.g)} 区</h3><div class="ps-tgrid">`;
+      for (let i = 1; i <= g.n; i++) {
+        const t = g.g + i; const o = DB.open[t];
+        if (o && o.items.length) {
+          const c = calc(o.items);
+          h += `<button class="ps-t busy" data-t="${esc(t)}"><b>${esc(t)}</b><span>${money(c.total)}</span><small>${c.n} 份 · ${hhmm(o.t0)}</small></button>`;
+        } else h += `<button class="ps-t" data-t="${esc(t)}"><b>${esc(t)}</b><small>空桌</small></button>`;
+      }
+      h += `</div></div>`;
+    }
+    const today = DB.days[bizDay(Date.now())] || [];
+    const tt = today.reduce((s, b) => s + calc(b.items).total, 0);
+    h += `<div class="hint ps-today">今天已结账 ${today.length} 单，合计 ${money(tt)}</div>`;
+    $("#tables").innerHTML = h;
+  }
+  $("#tables").addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (b) go(b.dataset.t); });
+  $("#backTables").addEventListener("click", () => go(""));
+
+  // ---------- 点菜 ----------
+  let curGroup = MENU[0] ? MENU[0].group : "";
+  let query = "";
+  const order = () => DB.open[cur];
+  function ensure() { return (DB.open[cur] = DB.open[cur] || { items: [], note: "", t0: new Date().toISOString() }); }
+  function countOf(it) { const o = order(); if (!o) return 0; return o.items.reduce((s, l) => s + (l.n === it.name && l.p === it.p ? l.q : 0), 0); }
+  function itemBtn(it, idx) {
+    const n = countOf(it);
+    return `<button class="ps-item ${n ? "has" : ""}" data-i="${idx}">
+      <span class="nm">${esc(it.name)}${it.opts ? `<small>选口味</small>` : ""}${query ? `<small>${esc(it.group)} · ${esc(it.sec)}</small>` : ""}</span>
+      <span class="pr">${money(it.p)}</span>${n ? `<span class="ct">${n}</span>` : ""}</button>`;
+  }
+  function renderGroups() {
+    const h = MENU.map((g) => `<button class="chip ${g.group === curGroup && !query ? "on" : ""}" data-g="${esc(g.group)}">${esc(g.group)}</button>`).join("");
+    $("#groups").innerHTML = h;
+    $("#side").innerHTML = MENU.map((g) => `<button class="${g.group === curGroup && !query ? "on" : ""}" data-g="${esc(g.group)}">${esc(g.group)}</button>`).join("");
+  }
+  function renderMenu(keepScroll) {
+    const m = $("#menu"); const st = m.scrollTop;
+    let h = "";
+    if (query) {
+      const res = window.Fuzzy ? Fuzzy.search(ITEMS, query) || [] : ITEMS.filter((x) => x.name.includes(query));
+      h = res.length ? `<div class="ps-grid">${res.map((it) => itemBtn(it, ITEMS.indexOf(it))).join("")}</div>` : `<div class="ps-none">没找到「${esc(query)}」<br><button id="addCustom2" class="ghost">临时加一项</button></div>`;
+    } else {
+      const g = MENU.find((x) => x.group === curGroup) || MENU[0];
+      for (const s of g.sections) {
+        h += `<h4 class="ps-sec">${esc(s.name)}${s.alc ? `<small>酒水 +PST</small>` : ""}</h4><div class="ps-grid">`;
+        ITEMS.forEach((it, i) => { if (it.group === g.group && it.sec === s.name) h += itemBtn(it, i); });
+        h += `</div>`;
+      }
+    }
+    m.innerHTML = h;
+    m.scrollTop = keepScroll ? st : 0;
+  }
+  function renderOrder() {
+    $("#tblName").textContent = cur;
+    renderGroups(); renderMenu(); renderCart();
+  }
+  function pickGroup(g) { curGroup = g; query = ""; $("#q").value = ""; $("#qClear").hidden = true; renderGroups(); renderMenu(); }
+  $("#groups").addEventListener("click", (e) => { const b = e.target.closest("[data-g]"); if (b) pickGroup(b.dataset.g); });
+  $("#side").addEventListener("click", (e) => { const b = e.target.closest("[data-g]"); if (b) pickGroup(b.dataset.g); });
+  $("#q").addEventListener("input", (e) => { query = e.target.value.trim(); $("#qClear").hidden = !e.target.value; renderGroups(); renderMenu(); });
+  $("#qClear").addEventListener("click", () => { $("#q").value = ""; query = ""; $("#qClear").hidden = true; renderGroups(); renderMenu(); $("#q").focus(); });
+
+  function addItem(it, o) {
+    const od = ensure();
+    const l = od.items.find((x) => same(x, it, o));
+    if (l) l.q++; else od.items.push({ n: it.name, o: o || "", p: it.p, a: it.a, q: 1 });
+    save(); renderMenu(true); renderCart();
+    toast(`+1 ${it.name}${o ? "（" + o + "）" : ""}`);
+    const bar = $("#cartBar"); bar.classList.remove("bump"); void bar.offsetWidth; bar.classList.add("bump");
+  }
+  let optItem = null;
+  $("#menu").addEventListener("click", (e) => {
+    if (e.target.closest("#addCustom2")) { openCustom(query); return; }
+    const b = e.target.closest("[data-i]"); if (!b) return;
+    const it = ITEMS[+b.dataset.i];
+    if (it.opts) {
+      optItem = it; $("#optName").textContent = `${it.name}  ${money(it.p)}`;
+      $("#optList").innerHTML = it.opts.map((o) => `<button class="qk" data-o="${esc(o)}">${esc(o)}</button>`).join("");
+      $("#optModal").hidden = false;
+    } else addItem(it);
+  });
+  $("#optList").addEventListener("click", (e) => { const b = e.target.closest("[data-o]"); if (!b || !optItem) return; $("#optModal").hidden = true; addItem(optItem, b.dataset.o); });
+
+  // ---------- 账单 ----------
+  function renderCart() {
+    const o = order(); const items = o ? o.items : [];
+    const c = calc(items);
+    $("#cartTbl").textContent = cur || "";
+    let h = "";
+    if (!items.length) h += `<div class="ps-none">还没点菜<br><small>点左边的菜就会加到这里</small></div>`;
+    items.forEach((l, i) => {
+      h += `<div class="ps-line" data-l="${i}">
+        <div class="nm">${esc(lineName(l))}${l.a ? `<em>酒</em>` : ""}<small>${money(l.p)} / 份</small></div>
+        <div class="mini"><button data-d="-1" aria-label="减一">−</button><span class="q">${l.q}</span><button data-d="1" aria-label="加一">+</button></div>
+        <b class="lt">${money(l.p * l.q)}</b></div>`;
+    });
+    h += `<button id="addCustom" class="ps-add">＋ 临时加一项（菜单上没有的）</button>`;
+    h += `<textarea id="note" class="note" placeholder="备注：不要辣、打包、折扣说明……">${esc(o ? o.note : "")}</textarea>`;
+    if (items.length) h += `<button id="clearTbl" class="ghost danger ps-clear">清空这桌</button>`;
+    $("#cartBody").innerHTML = h;
+    $("#cartSum").innerHTML = sumRows(c);
+    $("#payBtn").disabled = !items.length; $("#copyBill").disabled = !items.length;
+    $("#cartBar").innerHTML = items.length ? `<span>${esc(cur)} · 已点 ${c.n} 份</span><b>${money(c.total)}</b><span class="go">看账单 / 结账 ›</span>` : `<span>${esc(cur || "")} · 还没点菜</span>`;
+  }
+  $("#cartBody").addEventListener("click", (e) => {
+    if (e.target.closest("#addCustom")) { openCustom(""); return; }
+    const cl = e.target.closest("#clearTbl");
+    if (cl) { twoTap(cl, "再点一次清空", () => { delete DB.open[cur]; save(); renderMenu(true); renderCart(); toast("这桌已清空"); }); return; }
+    const b = e.target.closest("[data-d]"); if (!b) return;
+    const o = order(); if (!o) return;
+    const i = +b.closest("[data-l]").dataset.l; const l = o.items[i]; if (!l) return;
+    l.q += +b.dataset.d;
+    if (l.q <= 0) o.items.splice(i, 1);
+    if (!o.items.length && !o.note) delete DB.open[cur];
+    save(); renderMenu(true); renderCart();
+  });
+  $("#cartBody").addEventListener("input", (e) => {
+    if (e.target.id !== "note") return;
+    const v = e.target.value;
+    if (v) ensure().note = v; else if (order()) { order().note = ""; if (!order().items.length) delete DB.open[cur]; }
+    save();
+  });
+  $("#cartBar").addEventListener("click", () => { $("#cart").classList.add("open"); });
+  $("#closeCart").addEventListener("click", () => { $("#cart").classList.remove("open"); });
+  $("#copyBill").addEventListener("click", async () => {
+    const o = order(); if (!o) return;
+    toast((await copyText(`【大川家 账单】\n` + billText({ t: cur, t0: o.t0, items: o.items, note: o.note }))) ? "已复制" : "复制失败");
+  });
+
+  // 临时加一项
+  function openCustom(name) { $("#cName").value = name || ""; $("#cPrice").value = ""; $("#cAlc").checked = false; $("#customModal").hidden = false; setTimeout(() => (name ? $("#cPrice") : $("#cName")).focus(), 50); }
+  $("#cOk").addEventListener("click", () => {
+    const n = $("#cName").value.trim(); const p = cents(String($("#cPrice").value).replace(/[^\d.]/g, ""));
+    if (!n) { toast("写一下名称"); return; }
+    if (!(p > 0)) { toast("写一下单价"); return; }
+    $("#customModal").hidden = true;
+    addItem({ name: n, p, a: $("#cAlc").checked });
+  });
+
+  // 换桌
+  $("#moreBtn").addEventListener("click", () => {
+    if (!order()) { toast("这桌还没点菜"); return; }
+    let h = "";
+    for (const g of TABLES) {
+      h += `<div class="sec">${esc(g.g)} 区</div><div class="qgrid ps-mgrid">`;
+      for (let i = 1; i <= g.n; i++) { const t = g.g + i; if (t === cur) continue; h += `<button class="qk ${DB.open[t] ? "busy" : ""}" data-m="${esc(t)}">${esc(t)}</button>`; }
+      h += `</div>`;
+    }
+    $("#moveList").innerHTML = h; $("#moveModal").hidden = false;
+  });
+  $("#moveList").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-m]"); if (!b) return;
+    const to = b.dataset.m; const from = DB.open[cur]; const dst = DB.open[to];
+    if (dst) {
+      for (const l of from.items) { const x = dst.items.find((y) => y.n === l.n && y.p === l.p && (y.o || "") === (l.o || "")); if (x) x.q += l.q; else dst.items.push(l); }
+      dst.note = [dst.note, from.note].filter(Boolean).join("；");
+      if (from.t0 < dst.t0) dst.t0 = from.t0;
+    } else DB.open[to] = from;
+    delete DB.open[cur]; save();
+    toast(dst ? `已并到 ${to}` : `已换到 ${to}`); go(to);
+  });
+
+  // 结账
+  let payWith = "";
+  $("#payBtn").addEventListener("click", () => {
+    const o = order(); if (!o || !o.items.length) return;
+    payWith = "";
+    $("#payTbl").textContent = cur;
+    $("#paySum").innerHTML = sumRows(calc(o.items));
+    $("#payMethods").innerHTML = PAYS.map((p) => `<button class="qk" data-p="${esc(p)}">${esc(p)}</button>`).join("");
+    $("#payModal").hidden = false;
+  });
+  $("#payMethods").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-p]"); if (!b) return;
+    payWith = payWith === b.dataset.p ? "" : b.dataset.p;
+    $("#payMethods").querySelectorAll("[data-p]").forEach((x) => x.classList.toggle("on", x.dataset.p === payWith));
+  });
+  $("#payOk").addEventListener("click", () => {
+    const o = order(); if (!o || !o.items.length) return;
+    const now = new Date(); const day = bizDay(now);
+    const list = (DB.days[day] = DB.days[day] || []);
+    const no = list.reduce((m, b) => Math.max(m, b.no || 0), 0) + 1;
+    const c = calc(o.items);
+    list.push({ no, t: cur, t0: o.t0, t1: now.toISOString(), items: o.items, note: o.note || "", pay: payWith, sub: c.sub, gst: c.gst, pst: c.pst, total: c.total });
+    delete DB.open[cur]; save();
+    $("#payModal").hidden = true;
+    toast(`${cur} 已结账 ${money(c.total)}`);
+    go("");
+  });
+
+  // ---------- 历史 / 总账 ----------
+  let hDay = bizDay(Date.now());
+  let openBill = null;
+  function daySummary(bills) {
+    const s = { n: bills.length, sub: 0, alc: 0, gst: 0, pst: 0, total: 0, by: {} };
+    for (const b of bills) {
+      const c = calc(b.items);
+      s.sub += c.sub; s.alc += c.alc; s.gst += c.gst; s.pst += c.pst; s.total += c.total;
+      const k = b.pay || "未选付款方式"; s.by[k] = s.by[k] || { n: 0, total: 0 }; s.by[k].n++; s.by[k].total += c.total;
+    }
+    return s;
+  }
+  function renderHist() {
+    const bills = DB.days[hDay] || [];
+    const today = bizDay(Date.now());
+    $("#dayLabel").textContent = fmtDay(hDay);
+    $("#daySub").innerHTML = hDay === today ? "今天（凌晨" + CUTOFF + "点前算前一天）" : `<button data-today>回到今天</button>`;
+    $("#nextDay").disabled = hDay >= today;
+    const s = daySummary(bills);
+    let h = `<div class="ps-card ps-daysum">
+      <div class="ps-row"><span>结账单数</span><b>${s.n} 单</b></div>
+      ${sumRows({ sub: s.sub, alc: s.alc, gst: s.gst, pst: s.pst, total: s.total })}
+      ${Object.keys(s.by).length ? `<div class="ps-by">${Object.entries(s.by).map(([k, v]) => `<span>${esc(k)} ${v.n}单 <b>${money(v.total)}</b></span>`).join("")}</div>` : ""}
+    </div>`;
+    if (!bills.length) h += `<div class="ps-none">这天没有结过账</div>`;
+    [...bills].reverse().forEach((b) => {
+      const c = calc(b.items); const on = openBill === b.no;
+      h += `<div class="ps-card ps-bill ${on ? "on" : ""}" data-no="${b.no}">
+        <button class="ps-bh" data-tog><b>#${b.no}　${esc(b.t)}</b><span>${b.t0 ? hhmm(b.t0) + "–" : ""}${hhmm(b.t1)}${b.pay ? " · " + esc(b.pay) : ""}</span><b class="amt">${money(c.total)}</b></button>`;
+      if (on) {
+        h += `<div class="ps-bd">${b.items.map((l) => `<div class="ps-row"><span>${esc(lineName(l))}${l.a ? "<em>酒</em>" : ""} ×${l.q}</span><b>${money(l.p * l.q)}</b></div>`).join("")}
+          ${b.note ? `<div class="ps-bnote">备注：${esc(b.note)}</div>` : ""}
+          <div class="ps-bsum">${sumRows(c)}</div>
+          <div class="ps-bbtns"><button class="ghost" data-copy>复制这单</button><button class="ghost" data-reopen>撤销结账</button><button class="ghost danger" data-del>删除</button></div></div>`;
+      }
+      h += `</div>`;
+    });
+    $("#histBody").innerHTML = h;
+  }
+  function dayText() {
+    const bills = DB.days[hDay] || []; const s = daySummary(bills);
+    let out = `【大川家 账单汇总】${hDay}（${fmtDay(hDay).split(" ")[1]}）\n共 ${s.n} 单\n小计 ${money(s.sub)}\nGST ${pct(TAX.gst)} ${money(s.gst)}\n`;
+    if (s.pst) out += `PST ${pct(TAX.pstAlc)}（酒水 ${money(s.alc)}）${money(s.pst)}\n`;
+    out += `合计 ${money(s.total)}\n`;
+    for (const [k, v] of Object.entries(s.by)) out += `  ${k}：${v.n} 单 ${money(v.total)}\n`;
+    out += `------------------------\n`;
+    for (const b of bills) out += billText(b) + "\n";
+    return out.trim();
+  }
+  $("#histBtn").addEventListener("click", () => { hDay = bizDay(Date.now()); openBill = null; renderHist(); $("#hist").hidden = false; });
+  $("#closeHist").addEventListener("click", () => { $("#hist").hidden = true; renderTables(); });
+  $("#prevDay").addEventListener("click", () => { hDay = shiftDay(hDay, -1); openBill = null; renderHist(); });
+  $("#nextDay").addEventListener("click", () => { hDay = shiftDay(hDay, 1); openBill = null; renderHist(); });
+  $("#daySub").addEventListener("click", (e) => { if (e.target.closest("[data-today]")) { hDay = bizDay(Date.now()); openBill = null; renderHist(); } });
+  $("#copyDay").addEventListener("click", async () => {
+    if (!(DB.days[hDay] || []).length) { toast("这天没有账单"); return; }
+    toast((await copyText(dayText())) ? "已复制当天全部账单" : "复制失败");
+  });
+  $("#histBody").addEventListener("click", async (e) => {
+    const card = e.target.closest("[data-no]"); if (!card) return;
+    const no = +card.dataset.no; const list = DB.days[hDay] || []; const idx = list.findIndex((b) => b.no === no); const b = list[idx];
+    if (!b) return;
+    if (e.target.closest("[data-tog]")) { openBill = openBill === no ? null : no; renderHist(); return; }
+    if (e.target.closest("[data-copy]")) { toast((await copyText(`【大川家 账单】\n` + billText(b))) ? "已复制" : "复制失败"); return; }
+    const rb = e.target.closest("[data-reopen]");
+    if (rb) {
+      twoTap(rb, "再点一次撤销", () => {
+        const dst = DB.open[b.t];
+        if (dst) { for (const l of b.items) { const x = dst.items.find((y) => y.n === l.n && y.p === l.p && (y.o || "") === (l.o || "")); if (x) x.q += l.q; else dst.items.push(l); } dst.note = [dst.note, b.note].filter(Boolean).join("；"); }
+        else DB.open[b.t] = { items: b.items, note: b.note || "", t0: b.t0 || b.t1 };
+        list.splice(idx, 1); if (!list.length) delete DB.days[hDay];
+        save(); openBill = null; renderHist(); toast(`已放回 ${b.t}，可以继续点菜`);
+      });
+      return;
+    }
+    const db = e.target.closest("[data-del]");
+    if (db) twoTap(db, "再点一次删除", () => { list.splice(idx, 1); if (!list.length) delete DB.days[hDay]; save(); openBill = null; renderHist(); toast("已删除"); });
+  });
+
+  // ---------- 弹框 ----------
+  function closeModals() { document.querySelectorAll(".modal").forEach((m) => (m.hidden = true)); }
+  document.querySelectorAll(".modal").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m || e.target.closest("[data-close]")) m.hidden = true; }));
+  $("#cPrice").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#cOk").click(); });
+
+  window.addEventListener("hashchange", route);
+  // 切回这个页面时重新读一遍（同一台设备开了两个标签页也不会互相覆盖）
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    load();
+    if (!$("#hist").hidden) renderHist(); else if (cur) { renderMenu(true); renderCart(); } else renderTables();
+  });
+
+  window.POS = { onPinyinReady() { prep(); if (cur && query) renderMenu(); } };
+  route();
+})();

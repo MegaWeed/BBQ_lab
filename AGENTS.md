@@ -28,15 +28,19 @@
 index.html              订货页（主页面）
 skewer.html             烤串库存页
 hours.html              工时计算页
+pos.html                点单 / 结账页
 css/style.css           订货页样式（含 iPad 布局、深色模式）
 css/skewer.css          烤串库存页样式（在 style.css 之上追加）
 css/hours.css           工时页样式（在 style.css 之上追加）
+css/pos.css             点单页样式（在 style.css 之上追加）
 js/search.js            模糊搜索（全局对象 Fuzzy），两个页面共用
 js/app.js               订货页全部逻辑（IIFE，暴露 window.App）
 js/skewer.js            烤串库存页全部逻辑（IIFE）
 js/hours.js             工时页全部逻辑（IIFE，不依赖食材数据）
+js/pos.js               点单页全部逻辑（IIFE，暴露 window.POS）
 data/config.js          部门标签、单位、换日时间、烧烤小分类
 data/items.js           食材数据
+data/menu.js            点单菜单、价格、桌号、税率、付款方式
 img/                    图标（icon.svg / icon-180/192/512.png），食材图片也放这里
 manifest.webmanifest    添加到主屏幕用
 .nojekyll               让 GitHub Pages 不走 Jekyll，别删
@@ -94,6 +98,7 @@ AGENTS.md               本文件
 | --- | --- | --- |
 | `bbq-inv-v1` | 订货页 | `{ days: { "YYYY-MM-DD": { items: { [id]: { s: "add"\|"skip"\|"hold", q, u } }, note } }, prefs: {...}, last: { [id]: { q, u } } }`，保留最近 30 天 |
 | `bbq-hours-v1` | 工时页 | `{ weeks: { "周一的日期 YYYY-MM-DD": { "0"~"6"(周一~周日): { in: "HH:MM", out: "HH:MM" } } }, who: 名字 }`，保留最近 26 周 |
+| `bbq-pos-v1` | 点单页 | `{ open: { 桌号: { items: [{ n 名称, o 口味, p 单价(分), a 是否酒, q 份数 }], note, t0 } }, days: { "YYYY-MM-DD": [{ no, t 桌号, t0, t1, items, note, pay, sub, gst, pst, total }] } }`，金额单位是分，保留最近 120 天 |
 | `bbq-skewer-v1` | 烤串页 | `{ days: { "YYYY-MM-DD": { [id]: { a: 已穿, r: 未穿, s: 库存 } } }, targets: { [id]: 目标（单位同已穿） }, units: { "id:字段": 改过的单位 }, prefs }` |
 
 烤串页的「订」按钮会直接读写 `bbq-inv-v1`，两个页面共用一张订货单。
