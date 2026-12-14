@@ -15,6 +15,15 @@ window.TABLES = [
 // 税率：BC 堂食 GST 5%；酒水另收 PST 10%（饭菜免 PST）
 window.TAX = { gst: 0.05, pstAlc: 0.10 };
 
+// 厨房打印机（Star TSP100III 网线版）：手机上要装 Star PassPRNT App，网页通过它出单。
+// port 写 "TCP:打印机IP"（打印机关机后按住 FEED 再开机，打出的单子上有 IP）。
+// groups 是这台打印机负责的菜单大类（下面 MENU 的 group 名），"*" 表示其他没分配的都打到这台。
+window.PRINTERS = [
+  { name: "后厨", port: "TCP:192.168.0.207", groups: "*" }
+];
+// 结账时给客人的小票打到哪台（填上面的 name）
+window.RECEIPT_PRINTER = "后厨";
+
 // 付款方式（结账时选，晚上对账按方式分开合计）
 window.PAY_METHODS = ["刷卡", "现金", "转账", "其他"];
 
