@@ -18,11 +18,13 @@
   const prep = () => { if (window.Fuzzy) Fuzzy.prepare(ITEMS); };
   prep();
 
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // ---------- 存储：{ open: { 桌号: { items: [{n,o,p,a,q}], note, t0 } }, days: { "YYYY-MM-DD": [账单] } } ----------
   let DB;
   function load() {
     try { DB = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { DB = {}; }
     DB.open = DB.open || {}; DB.days = DB.days || {};
+    for (const t in DB.open) DB.open[t].u = DB.open[t].u || uid();
   }
   load();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { toast("保存失败：手机存储满了？"); } };
@@ -119,7 +121,7 @@
   let curGroup = MENU[0] ? MENU[0].group : "";
   let query = "";
   const order = () => DB.open[cur];
-  function ensure() { return (DB.open[cur] = DB.open[cur] || { items: [], note: "", t0: new Date().toISOString() }); }
+  function ensure() { return (DB.open[cur] = DB.open[cur] || { u: uid(), items: [], note: "", t0: new Date().toISOString() }); }
   function countOf(it) { const o = order(); if (!o) return 0; return o.items.reduce((s, l) => s + (l.n === it.name && l.p === it.p ? l.q : 0), 0); }
   function itemBtn(it, idx) {
     const n = countOf(it);
@@ -223,7 +225,7 @@
   $("#closeCart").addEventListener("click", () => { $("#cart").classList.remove("open"); });
   $("#copyBill").addEventListener("click", async () => {
     const o = order(); if (!o) return;
-    toast((await copyText(`【大川家 账单】\n` + billText({ t: cur, t0: o.t0, items: o.items, note: o.note }))) ? "已复制" : "复制失败");
+    toast((await copyText(`【大川家 账单】\n` + billText({ t: cur, t0: o.t0, items: o.items, note: o.note }) + codeLine({ k: "o", t: cur, ...o }))) ? "已复制，发给另一台手机就能导入" : "复制失败");
   });
 
   // 临时加一项
@@ -280,7 +282,7 @@
     const list = (DB.days[day] = DB.days[day] || []);
     const no = list.reduce((m, b) => Math.max(m, b.no || 0), 0) + 1;
     const c = calc(o.items);
-    list.push({ no, t: cur, t0: o.t0, t1: now.toISOString(), items: o.items, note: o.note || "", pay: payWith, sub: c.sub, gst: c.gst, pst: c.pst, total: c.total });
+    list.push({ no, u: o.u || uid(), t: cur, t0: o.t0, t1: now.toISOString(), items: o.items, note: o.note || "", pay: payWith, sub: c.sub, gst: c.gst, pst: c.pst, total: c.total });
     delete DB.open[cur]; save();
     $("#payModal").hidden = true;
     toast(`${cur} 已结账 ${money(c.total)}`);
@@ -315,7 +317,7 @@
     [...bills].reverse().forEach((b) => {
       const c = calc(b.items); const on = openBill === b.no;
       h += `<div class="ps-card ps-bill ${on ? "on" : ""}" data-no="${b.no}">
-        <button class="ps-bh" data-tog><b>#${b.no}　${esc(b.t)}</b><span>${b.t0 ? hhmm(b.t0) + "–" : ""}${hhmm(b.t1)}${b.pay ? " · " + esc(b.pay) : ""}</span><b class="amt">${money(c.total)}</b></button>`;
+        <button class="ps-bh" data-tog><b>#${b.no}　${esc(b.t)}${b.imp ? "<em>导入</em>" : ""}</b><span>${b.t0 ? hhmm(b.t0) + "–" : ""}${hhmm(b.t1)}${b.pay ? " · " + esc(b.pay) : ""}</span><b class="amt">${money(c.total)}</b></button>`;
       if (on) {
         h += `<div class="ps-bd">${b.items.map((l) => `<div class="ps-row"><span>${esc(lineName(l))}${l.a ? "<em>酒</em>" : ""} ×${l.q}</span><b>${money(l.p * l.q)}</b></div>`).join("")}
           ${b.note ? `<div class="ps-bnote">备注：${esc(b.note)}</div>` : ""}
@@ -334,6 +336,8 @@
     for (const [k, v] of Object.entries(s.by)) out += `  ${k}：${v.n} 单 ${money(v.total)}\n`;
     out += `------------------------\n`;
     for (const b of bills) out += billText(b) + "\n";
+    out += `------------------------\n（下面是导入码，另一台手机点「导入」粘贴进去就能看到这些账单）\n`;
+    for (const b of bills) out += codeLine({ k: "b", d: hDay, ...b });
     return out.trim();
   }
   $("#histBtn").addEventListener("click", () => { hDay = bizDay(Date.now()); openBill = null; renderHist(); $("#hist").hidden = false; });
@@ -350,13 +354,13 @@
     const no = +card.dataset.no; const list = DB.days[hDay] || []; const idx = list.findIndex((b) => b.no === no); const b = list[idx];
     if (!b) return;
     if (e.target.closest("[data-tog]")) { openBill = openBill === no ? null : no; renderHist(); return; }
-    if (e.target.closest("[data-copy]")) { toast((await copyText(`【大川家 账单】\n` + billText(b))) ? "已复制" : "复制失败"); return; }
+    if (e.target.closest("[data-copy]")) { toast((await copyText(`【大川家 账单】\n` + billText(b) + codeLine({ k: "b", d: hDay, ...b }))) ? "已复制" : "复制失败"); return; }
     const rb = e.target.closest("[data-reopen]");
     if (rb) {
       twoTap(rb, "再点一次撤销", () => {
         const dst = DB.open[b.t];
         if (dst) { for (const l of b.items) { const x = dst.items.find((y) => y.n === l.n && y.p === l.p && (y.o || "") === (l.o || "")); if (x) x.q += l.q; else dst.items.push(l); } dst.note = [dst.note, b.note].filter(Boolean).join("；"); }
-        else DB.open[b.t] = { items: b.items, note: b.note || "", t0: b.t0 || b.t1 };
+        else DB.open[b.t] = { u: b.u || uid(), items: b.items, note: b.note || "", t0: b.t0 || b.t1 };
         list.splice(idx, 1); if (!list.length) delete DB.days[hDay];
         save(); openBill = null; renderHist(); toast(`已放回 ${b.t}，可以继续点菜`);
       });
@@ -364,6 +368,63 @@
     }
     const db = e.target.closest("[data-del]");
     if (db) twoTap(db, "再点一次删除", () => { list.splice(idx, 1); if (!list.length) delete DB.days[hDay]; save(); openBill = null; renderHist(); toast("已删除"); });
+  });
+
+  // ---------- 导入 / 导出（没有联网，靠复制文字在手机之间传账单） ----------
+  // 每张账单一行：BBQ1:<base64(JSON)>。o = 没结账的桌，b = 结过的账
+  const CODE = "BBQ1:";
+  function codeLine(x) {
+    const d = { k: x.k, t: x.t, u: x.u, t0: x.t0, items: x.items, note: x.note || "" };
+    if (x.k === "b") Object.assign(d, { d: x.d, t1: x.t1, pay: x.pay || "" });
+    return CODE + btoa(unescape(encodeURIComponent(JSON.stringify(d)))) + "\n";
+  }
+  function parseCodes(text) {
+    const out = []; const re = /BBQ1:([A-Za-z0-9+/=\s]+)/g; let m;
+    while ((m = re.exec(text))) {
+      try { const x = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/\s+/g, ""))))); if (x && x.k && x.t && Array.isArray(x.items)) out.push(x); } catch (e) {}
+    }
+    return out;
+  }
+  const cleanItems = (items) => items.filter((l) => l && l.n && l.q > 0).map((l) => ({ n: String(l.n), o: String(l.o || ""), p: Math.round(+l.p) || 0, a: !!l.a, q: Math.round(+l.q) || 1 }));
+  function importText(text) {
+    const codes = parseCodes(text);
+    const r = { open: 0, merged: 0, bills: 0, dup: 0 };
+    for (const x of codes) {
+      const items = cleanItems(x.items); if (!items.length || !validTable(x.t)) continue;
+      if (x.k === "b") {
+        const all = Object.values(DB.days).flat();
+        if (x.u && all.some((b) => b.u === x.u)) { r.dup++; continue; }
+        const day = x.d || bizDay(x.t1 || Date.now()); const list = (DB.days[day] = DB.days[day] || []);
+        const no = list.reduce((m, b) => Math.max(m, b.no || 0), 0) + 1; const c = calc(items);
+        list.push({ no, u: x.u || uid(), t: x.t, t0: x.t0, t1: x.t1 || new Date().toISOString(), items, note: x.note || "", pay: x.pay || "", sub: c.sub, gst: c.gst, pst: c.pst, total: c.total, imp: 1 });
+        list.sort((a, b2) => String(a.t1).localeCompare(String(b2.t1)));
+        // 这桌在别的手机上已经结账了：本机还开着同一张单就关掉
+        const o = DB.open[x.t]; if (o && o.u === x.u) delete DB.open[x.t];
+        r.bills++;
+      } else {
+        const o = DB.open[x.t];
+        if (!o || o.u === x.u) { DB.open[x.t] = { u: x.u || uid(), items, note: x.note || "", t0: x.t0 || new Date().toISOString(), merged: o ? o.merged : undefined }; r.open++; }
+        else if ((o.merged || []).includes(x.u)) r.dup++;
+        else {
+          for (const l of items) { const y = o.items.find((z) => z.n === l.n && z.p === l.p && (z.o || "") === (l.o || "")); if (y) y.q += l.q; else o.items.push(l); }
+          o.note = [o.note, x.note].filter(Boolean).join("；"); o.merged = [...(o.merged || []), x.u]; r.merged++;
+        }
+      }
+    }
+    save();
+    return { n: codes.length, ...r };
+  }
+  $("#importBtn").addEventListener("click", () => { $("#impText").value = ""; $("#importModal").hidden = false; setTimeout(() => $("#impText").focus(), 50); });
+  $("#impPaste").addEventListener("click", async () => {
+    try { $("#impText").value = await navigator.clipboard.readText(); } catch (e) { toast("读不到剪贴板，请长按输入框粘贴"); }
+  });
+  $("#impOk").addEventListener("click", () => {
+    const r = importText($("#impText").value);
+    if (!r.n) { toast("没找到导入码（BBQ1: 开头的那几行）"); return; }
+    $("#importModal").hidden = true;
+    const msg = [r.open && `${r.open} 桌在点的单`, r.merged && `${r.merged} 张并进已有的桌`, r.bills && `${r.bills} 张结过的账`, r.dup && `${r.dup} 张以前导过（跳过）`].filter(Boolean).join("，");
+    toast(`已导入：${msg || "没有可导入的"}`);
+    if (!$("#hist").hidden) renderHist(); else if (cur) { renderMenu(true); renderCart(); } else renderTables();
   });
 
   // ---------- 弹框 ----------

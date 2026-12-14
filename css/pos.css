@@ -153,3 +153,6 @@
   .ps-cart #closeCart { visibility: hidden; }
   .ps-cart-head { padding-top: 4px; }
 }
+.ps-ibtn { flex: none; padding: 8px 12px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,.3); color: var(--head-ink); font-weight: 600; font-size: 15px; }
+.ps-imp { min-height: 160px; font-size: 13px; }
+.ps-bh em { font-style: normal; font-size: 11px; font-weight: 600; color: #fff; background: var(--muted); border-radius: 5px; padding: 1px 5px; margin-left: 6px; vertical-align: 2px; }

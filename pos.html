@@ -21,6 +21,7 @@
       <div class="ps-title">
         <a href="index.html" class="back">‹ 订货</a>
         <b>点单 · 选桌</b>
+        <button id="importBtn" class="ps-ibtn">导入</button>
         <button id="histBtn" class="ps-hbtn">历史 / 总账</button>
       </div>
     </header>
@@ -87,6 +88,16 @@
       <div class="ph"><b id="optName"></b><button class="icon-btn" data-close aria-label="关闭">✕</button></div>
       <div class="sec">选一个口味 / 做法</div>
       <div id="optList" class="ps-opts"></div>
+    </div>
+  </div>
+
+  <!-- 导入 -->
+  <div id="importModal" class="modal" hidden>
+    <div class="panel" role="dialog" aria-modal="true">
+      <div class="ph"><b>导入别的手机的账单</b><button class="icon-btn" data-close aria-label="关闭">✕</button></div>
+      <div class="sec">在那台手机上点「复制」，发到微信，再把整段文字粘贴到下面。没结账的会出现在桌上，结过的进历史。同一张单再导一次会更新，不会重复。</div>
+      <textarea id="impText" class="note ps-imp" placeholder="长按这里粘贴"></textarea>
+      <div class="pf"><button id="impPaste" class="ghost">从剪贴板粘贴</button><button id="impOk" class="primary">导入</button></div>
     </div>
   </div>
 
