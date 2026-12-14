@@ -278,15 +278,15 @@ window.MENU = [
       { name: "青岛白啤 500ml", price: 8 },
       { name: "科罗娜 330ml", price: 8.5 },
       { name: "草莓啤酒 330ml", price: 6.5 },
-      { name: "大川家扎啤 一扎", price: 20.99 },
+      { name: "大川家扎啤 1.5L 一扎", price: 20.99 },
       { name: "大川家扎啤 一杯", price: 7 },
       { name: "Kokanee 341ml", price: 6 },
       { name: "Asahi 330ml", price: 7 },
       { name: "Asahi 2L", price: 30 },
       { name: "1664 330ml", price: 7 },
       { name: "Sapporo 瓶装", price: 7 },
-      { name: "扎啤 1.5L 一扎", price: 25.99 },
-      { name: "扎啤 一杯", price: 9 },
+      { name: "Sapporo 扎啤 1.5L 一扎", price: 25.99 },
+      { name: "Sapporo 扎啤 一杯", price: 9 },
       { name: "烧啤水果桶", price: 68 }
     ] },
     { name: "清酒 / 米酒", alc: true, items: [
