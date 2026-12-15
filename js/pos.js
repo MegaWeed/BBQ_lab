@@ -446,14 +446,14 @@
   const PQ = "bbq-pos-printq";
   // 还没打到厨房的：d > 0 加单，d < 0 退菜
   function kitchenDiff(items) { return items.filter((l) => !l.nk).map((l) => ({ ...l, d: l.q - (l.s || 0) })).filter((l) => l.d); }
-  // 一道菜打到哪些打印机：指定了这个大类的打印机；没有就是所有写了 "*" 的
+  // 一道菜打到哪些打印机：指定了这个大类的打印机；没有就是所有写了 "*" 且 except 里没有这个大类的
   function printersFor(g) {
     const hit = PRINTERS.filter((p) => Array.isArray(p.groups) && p.groups.includes(g));
     if (hit.length) return hit;
-    const all = PRINTERS.filter((p) => p.groups === "*");
+    const all = PRINTERS.filter((p) => p.groups === "*" && !(p.except || []).includes(g));
     return all.length ? all : PRINTERS.slice(0, 1);
   }
-  const tkCss = `<meta name="format-detection" content="telephone=no"><style>body{width:576px;margin:0;font-family:sans-serif;color:#000}h1{font-size:64px;margin:0}h2{font-size:30px;margin:4px 0}.r{font-size:34px;font-weight:bold;margin:6px 0}.x{text-decoration:line-through}.s{font-size:24px}.t{display:flex;justify-content:space-between;font-size:26px}.tt{font-size:36px;font-weight:bold}.cut{font-size:26px;text-align:center;margin:28px 0 36px;letter-spacing:2px}.tg{font-size:44px;font-weight:bold;border:4px solid #000;display:inline-block;padding:2px 10px;margin:4px 0}hr{border:0;border-top:3px dashed #000}</style>`;
+  const tkCss = `<meta name="format-detection" content="telephone=no"><style>body{width:576px;margin:0;font-family:sans-serif;color:#000}h1{font-size:64px;margin:0}h2{font-size:30px;margin:4px 0}.r{font-size:34px;font-weight:bold;margin:6px 0}.x{text-decoration:line-through}.s{font-size:24px}.t{display:flex;justify-content:space-between;font-size:26px}.tt{font-size:36px;font-weight:bold}.cut{font-size:26px;text-align:center;margin:110px 0 120px;letter-spacing:2px}.tg{font-size:44px;font-weight:bold;border:4px solid #000;display:inline-block;padding:2px 10px;margin:4px 0}hr{border:0;border-top:3px dashed #000}</style>`;
   function kitchenHtml(t, pname, lines, tag, note) {
     let h = `<html><head><meta charset="utf-8">${tkCss}</head><body><h1>${esc(t)}</h1><h2>${esc(pname)}</h2>${tag ? `<div class="tg">【${esc(tag)}】</div>` : ""}<div class="s">${new Date().toLocaleString("zh-CN", { hour12: false })}</div><hr>`;
     for (const l of lines) h += `<div class="r">${l.d < 0 ? "【退】" : ""}${Math.abs(l.d)} × ${esc(lineName(l))}</div>`;
