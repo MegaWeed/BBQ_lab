@@ -449,7 +449,7 @@
     const all = PRINTERS.filter((p) => p.groups === "*");
     return all.length ? all : PRINTERS.slice(0, 1);
   }
-  const tkCss = `<meta name="format-detection" content="telephone=no"><style>body{width:576px;margin:0;font-family:sans-serif;color:#000}h1{font-size:64px;margin:0}h2{font-size:30px;margin:4px 0}.r{font-size:34px;font-weight:bold;margin:6px 0}.x{text-decoration:line-through}.s{font-size:24px}.t{display:flex;justify-content:space-between;font-size:26px}.tt{font-size:36px;font-weight:bold}.tg{font-size:44px;font-weight:bold;border:4px solid #000;display:inline-block;padding:2px 10px;margin:4px 0}hr{border:0;border-top:3px dashed #000}</style>`;
+  const tkCss = `<meta name="format-detection" content="telephone=no"><style>body{width:576px;margin:0;font-family:sans-serif;color:#000}h1{font-size:64px;margin:0}h2{font-size:30px;margin:4px 0}.r{font-size:34px;font-weight:bold;margin:6px 0}.x{text-decoration:line-through}.s{font-size:24px}.t{display:flex;justify-content:space-between;font-size:26px}.tt{font-size:36px;font-weight:bold}.cut{font-size:26px;text-align:center;margin:28px 0 36px;letter-spacing:2px}.tg{font-size:44px;font-weight:bold;border:4px solid #000;display:inline-block;padding:2px 10px;margin:4px 0}hr{border:0;border-top:3px dashed #000}</style>`;
   function kitchenHtml(t, pname, lines, tag, note) {
     let h = `<html><head><meta charset="utf-8">${tkCss}</head><body><h1>${esc(t)}</h1><h2>${esc(pname)}</h2>${tag ? `<div class="tg">【${esc(tag)}】</div>` : ""}<div class="s">${new Date().toLocaleString("zh-CN", { hour12: false })}</div><hr>`;
     for (const l of lines) h += `<div class="r">${l.d < 0 ? "【退】" : ""}${Math.abs(l.d)} × ${esc(lineName(l))}</div>`;
@@ -494,7 +494,8 @@
     for (const l of lines) for (const p of printersFor(l.g || "")) { if (!by.has(p)) by.set(p, []); by.get(p).push(l); }
     const jobs = [];
     for (const [p, ls] of by) {
-      if (p.split) ls.forEach((l, i) => jobs.push({ port: p.port, label: `${cur} → ${p.name} ${i + 1}/${ls.length}`, html: kitchenHtml(cur, `${p.name}　${i + 1}/${ls.length}`, [l], tag, o.note) }));
+      // 每道菜一段，中间印撕开线（PassPRNT 一次只能打一张，这样每台打印机只跳一次 App）
+      if (p.split) jobs.push({ port: p.port, label: `${cur} → ${p.name}`, html: ls.map((l, i) => kitchenHtml(cur, `${p.name}　${i + 1}/${ls.length}`, [l], tag, o.note)).join("").replace(/<\/body><\/html><html><head>.*?<body>/g, `<div class="cut">✂ - - - - 撕开 - - - - ✂</div>`) });
       else jobs.push({ port: p.port, label: `${cur} → ${p.name}`, html: kitchenHtml(cur, p.name, ls, tag, o.note) });
     }
     if (!keep) { for (const l of o.items) l.s = l.q; o.items = o.items.filter((l) => l.q > 0); if (!o.items.length && !o.note) delete DB.open[cur]; }
