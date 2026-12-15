@@ -15,7 +15,7 @@
   const cents = (p) => Math.round(Number(p) * 100);
   const ITEMS = [];
   MENU.forEach((g) => (g.sections || []).forEach((s) => (s.items || []).forEach((it) => {
-    ITEMS.push({ name: it.name, p: cents(it.price), a: !!(it.alc ?? s.alc), opts: it.opts || null, group: g.group, sec: s.name, aliases: [g.group + s.name] });
+    ITEMS.push({ name: it.name, p: cents(it.price || 0), a: !!(it.alc ?? s.alc), ask: !!it.ask, nk: !!it.noKitchen, opts: it.opts || null, group: g.group, sec: s.name, aliases: [g.group + s.name] });
   })));
   const prep = () => { if (window.Fuzzy) Fuzzy.prepare(ITEMS); };
   prep();
@@ -101,7 +101,7 @@
   function renderTables() {
     let h = "";
     for (const g of TABLES) {
-      h += `<div class="ps-tg"><h3>${esc(g.g)} 区</h3><div class="ps-tgrid">`;
+      h += `<div class="ps-tg"><h3>${esc(g.label || g.g + " 区")}</h3><div class="ps-tgrid">`;
       for (let i = 1; i <= g.n; i++) {
         const t = g.g + i; const o = DB.open[t];
         if (o && o.items.length) {
@@ -125,12 +125,12 @@
   let query = "";
   const order = () => DB.open[cur];
   function ensure() { return (DB.open[cur] = DB.open[cur] || { u: uid(), items: [], note: "", t0: new Date().toISOString() }); }
-  function countOf(it) { const o = order(); if (!o) return 0; return o.items.reduce((s, l) => s + (l.n === it.name && l.p === it.p ? l.q : 0), 0); }
+  function countOf(it) { const o = order(); if (!o) return 0; return o.items.reduce((s, l) => s + (l.n === it.name && (it.ask || l.p === it.p) ? l.q : 0), 0); }
   function itemBtn(it, idx) {
     const n = countOf(it);
     return `<button class="ps-item ${n ? "has" : ""}" data-i="${idx}">
       <span class="nm">${esc(it.name)}${it.opts ? `<small>选口味</small>` : ""}${query ? `<small>${esc(it.group)} · ${esc(it.sec)}</small>` : ""}</span>
-      <span class="pr">${money(it.p)}</span>${n ? `<span class="ct">${n}</span>` : ""}</button>`;
+      <span class="pr">${it.ask ? "自己填价格" : money(it.p)}</span>${n ? `<span class="ct">${n}</span>` : ""}</button>`;
   }
   function renderGroups() {
     const h = MENU.map((g) => `<button class="chip ${g.group === curGroup && !query ? "on" : ""}" data-g="${esc(g.group)}">${esc(g.group)}</button>`).join("");
@@ -167,7 +167,7 @@
   function addItem(it, o) {
     const od = ensure();
     const l = od.items.find((x) => same(x, it, o));
-    if (l) l.q++; else od.items.push({ n: it.name, o: o || "", p: it.p, a: it.a, q: 1, g: it.group || "" });
+    if (l) l.q++; else od.items.push({ n: it.name, o: o || "", p: it.p, a: it.a, q: 1, g: it.group || "", ...(it.nk ? { nk: 1 } : {}) });
     save(); renderMenu(true); renderCart();
     toast(`+1 ${it.name}${o ? "（" + o + "）" : ""}`);
     const bar = $("#cartBar"); bar.classList.remove("bump"); void bar.offsetWidth; bar.classList.add("bump");
@@ -177,6 +177,7 @@
     if (e.target.closest("#addCustom2")) { openCustom(query); return; }
     const b = e.target.closest("[data-i]"); if (!b) return;
     const it = ITEMS[+b.dataset.i];
+    if (it.ask) { openCustom(it.name, it); return; }
     if (it.opts) {
       optItem = it; $("#optName").textContent = `${it.name}  ${money(it.p)}`;
       $("#optList").innerHTML = it.opts.map((o) => `<button class="qk" data-o="${esc(o)}">${esc(o)}</button>`).join("");
@@ -214,7 +215,7 @@
   }
   $("#cartBody").addEventListener("click", (e) => {
     if (e.target.closest("#addCustom")) { openCustom(""); return; }
-    if (e.target.closest("#reprint")) { const o = order(); if (o) printKitchen(o.items.filter((l) => l.q > 0).map((l) => ({ ...l, d: l.q })), "重送", true); return; }
+    if (e.target.closest("#reprint")) { const o = order(); if (o) printKitchen(o.items.filter((l) => l.q > 0 && !l.nk).map((l) => ({ ...l, d: l.q })), "重送", true); return; }
     const cl = e.target.closest("#clearTbl");
     if (cl) { twoTap(cl, "再点一次清空", () => { delete DB.open[cur]; save(); renderMenu(true); renderCart(); toast("这桌已清空"); }); return; }
     const b = e.target.closest("[data-d],[data-x]"); if (!b) return;
@@ -240,13 +241,14 @@
   });
 
   // 临时加一项
-  function openCustom(name) { $("#cName").value = name || ""; $("#cPrice").value = ""; $("#cAlc").checked = false; $("#customModal").hidden = false; setTimeout(() => (name ? $("#cPrice") : $("#cName")).focus(), 50); }
+  let customTpl = null; // 现填价格的菜（比如开瓶费）
+  function openCustom(name, tpl) { customTpl = tpl || null; $("#cAlc").closest("label").hidden = !!tpl; $("#cName").value = name || ""; $("#cPrice").value = ""; $("#cAlc").checked = false; $("#customModal").hidden = false; setTimeout(() => (name ? $("#cPrice") : $("#cName")).focus(), 50); }
   $("#cOk").addEventListener("click", () => {
     const n = $("#cName").value.trim(); const p = cents(String($("#cPrice").value).replace(/[^\d.]/g, ""));
     if (!n) { toast("写一下名称"); return; }
     if (!(p > 0)) { toast("写一下单价"); return; }
     $("#customModal").hidden = true;
-    addItem({ name: n, p, a: $("#cAlc").checked });
+    addItem(customTpl ? { ...customTpl, name: n, p } : { name: n, p, a: $("#cAlc").checked });
   });
 
   // 换桌
@@ -442,7 +444,7 @@
   // ---------- 厨房打印（Star PassPRNT App 的网址调用；一次只能打一张，打完它会跳回这个页面，再打下一张） ----------
   const PQ = "bbq-pos-printq";
   // 还没打到厨房的：d > 0 加单，d < 0 退菜
-  function kitchenDiff(items) { return items.map((l) => ({ ...l, d: l.q - (l.s || 0) })).filter((l) => l.d); }
+  function kitchenDiff(items) { return items.filter((l) => !l.nk).map((l) => ({ ...l, d: l.q - (l.s || 0) })).filter((l) => l.d); }
   // 一道菜打到哪些打印机：指定了这个大类的打印机；没有就是所有写了 "*" 的
   function printersFor(g) {
     const hit = PRINTERS.filter((p) => Array.isArray(p.groups) && p.groups.includes(g));

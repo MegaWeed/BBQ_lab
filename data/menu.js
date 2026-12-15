@@ -1,5 +1,6 @@
 // 点单菜单：按大类 group → 小节 section → 菜品 items 排列，顺序就是点单页上的顺序。
 // 菜品字段：name 名称（含份量），price 单价（加元），opts 可选口味/做法（点的时候要选一个），alc 酒精饮品（多收 PST）
+// ask: true 点的时候现填价格（price 不用写）；noKitchen: true 不打厨房单
 // 小节写 alc: true 表示这一节全是酒。改价格、加菜、删菜直接改这里。
 // 结账单里存的是当时的名称和价格，改菜单不影响已经结过的账。
 
@@ -9,7 +10,8 @@ window.TABLES = [
   { g: "B", n: 7 },
   { g: "C", n: 5 },
   { g: "D", n: 5 },
-  { g: "VIP", n: 5 }
+  { g: "VIP", n: 5 },
+  { g: "Togo", n: 10, label: "外卖 Togo" }
 ];
 
 // 税率：BC 堂食 GST 5%；酒水另收 PST 10%（饭菜免 PST）
@@ -324,6 +326,9 @@ window.MENU = [
       { name: "紫醉金迷", price: 12.99 },
       { name: "荔枝杨梅莫吉托", price: 12.99 },
       { name: "椰林飘香", price: 12.99 }
+    ] },
+    { name: "其他", items: [
+      { name: "开瓶费", ask: true, noKitchen: true }
     ] }
   ] }
 ];
