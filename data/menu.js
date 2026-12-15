@@ -357,13 +357,13 @@ window.MENU = [
       { name: "小米粥", price: 5 },
       { name: "茶叶蛋", price: 2.5 },
       { name: "煎饼果子", price: 6.99 },
-      { name: "酱香酥饼夹一切（含蛋）", price: 8.99 },
+      { name: "酱香酥饼夹一切（含蛋）", price: 3.99 },
       { name: "鸡蛋口袋", price: 8.99 },
       { name: "东北豆腐脑", price: 6 },
       { name: "自制油条", price: 6 },
       { name: "糖油饼", price: 8.99 },
       { name: "酱黄瓜", price: 3 },
-      { name: "椒榨菜", price: 2 },
+      { name: "橄榄菜", price: 2 },
       { name: "榨菜", price: 2 }
     ] },
     { name: "加料", items: [
