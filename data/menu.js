@@ -26,7 +26,7 @@ window.TAX = { gst: 0.05, pstAlc: 0.10 };
 window.PRINTERS = [
   { name: "烧烤", port: "TCP:192.168.0.203", groups: ["烧烤"] },
   { name: "凉菜", port: "TCP:192.168.0.207", groups: "*", split: true },
-  { name: "炒锅", port: "TCP:192.168.0.205", groups: "*", except: ["凉菜"], split: true }
+  { name: "炒锅", port: "TCP:192.168.0.205", groups: "*", except: ["凉菜", "早餐"], split: true }
 ];
 // 结账时给客人的小票打到哪台（填上面的 name）
 window.RECEIPT_PRINTER = "炒锅";
