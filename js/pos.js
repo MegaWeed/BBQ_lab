@@ -15,7 +15,7 @@
   const cents = (p) => Math.round(Number(p) * 100);
   const ITEMS = [];
   MENU.forEach((g) => (g.sections || []).forEach((s) => (s.items || []).forEach((it) => {
-    ITEMS.push({ name: it.name, p: cents(it.price || 0), a: !!(it.alc ?? s.alc), ask: !!it.ask, nk: !!it.noKitchen, opts: it.opts || null, group: g.group, sec: s.name, aliases: [g.group + s.name] });
+    ITEMS.push({ name: it.name, p: cents(it.price || 0), a: !!(it.alc ?? s.alc), ask: !!it.ask, nk: !!it.noKitchen, cu: !!it.custom, opts: it.opts || null, group: g.group, sec: s.name, aliases: [g.group + s.name] });
   })));
   const prep = () => { if (window.Fuzzy) Fuzzy.prepare(ITEMS); };
   prep();
@@ -130,7 +130,7 @@
     const n = countOf(it);
     return `<button class="ps-item ${n ? "has" : ""}" data-i="${idx}">
       <span class="nm">${esc(it.name)}${it.opts ? `<small>选口味</small>` : ""}${query ? `<small>${esc(it.group)} · ${esc(it.sec)}</small>` : ""}</span>
-      <span class="pr">${it.ask ? "自己填价格" : money(it.p)}</span>${n ? `<span class="ct">${n}</span>` : ""}</button>`;
+      <span class="pr">${it.cu ? "自己填名称和价格" : it.ask ? "自己填价格" : money(it.p)}</span>${n ? `<span class="ct">${n}</span>` : ""}</button>`;
   }
   function renderGroups() {
     const h = MENU.map((g) => `<button class="chip ${g.group === curGroup && !query ? "on" : ""}" data-g="${esc(g.group)}">${esc(g.group)}</button>`).join("");
@@ -177,6 +177,7 @@
     if (e.target.closest("#addCustom2")) { openCustom(query); return; }
     const b = e.target.closest("[data-i]"); if (!b) return;
     const it = ITEMS[+b.dataset.i];
+    if (it.cu) { openCustom(""); return; }
     if (it.ask) { openCustom(it.name, it); return; }
     if (it.opts) {
       optItem = it; $("#optName").textContent = `${it.name}  ${money(it.p)}`;
