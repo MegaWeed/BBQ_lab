@@ -159,3 +159,8 @@
 .ps-cart-btns .ps-send { flex: 1; white-space: nowrap; background: var(--add); color: #fff; }
 .ps-cart-btns .ps-send:disabled { background: var(--bg); color: var(--muted); opacity: 1; }
 .ps-cart-btns .ghost { width: 76px; }
+.ps-x { width: 34px; height: 34px; flex: none; color: var(--skip); font-size: 15px; margin-left: -2px; }
+.ps-line.gone { opacity: .75; border: 1.5px dashed var(--skip); }
+.ps-line.gone .nm s { color: var(--muted); }
+.ps-line.gone .nm small { color: var(--skip); }
+.ps-undo { flex: none; padding: 8px 12px; border-radius: 10px; background: var(--bg); font-size: 14px; font-weight: 600; }

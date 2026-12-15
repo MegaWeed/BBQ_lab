@@ -77,7 +77,7 @@
   function billText(b) {
     const c = calc(b.items);
     let out = `${b.no ? "#" + b.no + " " : ""}桌号 ${b.t}　${b.t0 ? hhmm(b.t0) + "–" : ""}${b.t1 ? hhmm(b.t1) : "未结账"}${b.pay ? "　" + b.pay : ""}\n`;
-    for (const l of b.items) out += `  ${lineName(l)}${l.a ? "[酒]" : ""} ×${l.q}  @${(l.p / 100).toFixed(2)} = ${(l.p * l.q / 100).toFixed(2)}\n`;
+    for (const l of b.items) if (l.q) out += `  ${lineName(l)}${l.a ? "[酒]" : ""} ×${l.q}  @${(l.p / 100).toFixed(2)} = ${(l.p * l.q / 100).toFixed(2)}\n`;
     if (b.note) out += `  备注：${b.note}\n`;
     out += `  小计 ${money(c.sub)}　GST ${money(c.gst)}${c.pst ? "　PST(酒水) " + money(c.pst) : ""}　合计 ${money(c.total)}\n`;
     return out;
@@ -192,18 +192,20 @@
     let h = "";
     if (!items.length) h += `<div class="ps-none">还没点菜<br><small>点左边的菜就会加到这里</small></div>`;
     items.forEach((l, i) => {
+      if (!l.q) { h += `<div class="ps-line gone" data-l="${i}"><div class="nm"><s>${esc(lineName(l))}</s><small>已退 ${l.s} 份 · 点「下单打印」通知厨房</small></div><button class="ps-undo" data-d="1">撤回</button></div>`; return; }
       h += `<div class="ps-line" data-l="${i}">
         <div class="nm">${esc(lineName(l))}${l.a ? `<em>酒</em>` : ""}<small>${money(l.p)} / 份</small></div>
         <div class="mini"><button data-d="-1" aria-label="减一">−</button><span class="q">${l.q}</span><button data-d="1" aria-label="加一">+</button></div>
-        <b class="lt">${money(l.p * l.q)}</b></div>`;
+        <b class="lt">${money(l.p * l.q)}</b><button class="ps-x" data-x aria-label="退掉这道菜">✕</button></div>`;
     });
     h += `<button id="addCustom" class="ps-add">＋ 临时加一项（菜单上没有的）</button>`;
     h += `<textarea id="note" class="note" placeholder="备注：不要辣、打包、折扣说明……">${esc(o ? o.note : "")}</textarea>`;
-    if (items.length && CAN_PRINT) h += `<button id="reprint" class="ghost ps-clear">重打整单到厨房</button>`;
+    if (items.some((l) => l.s) && CAN_PRINT) h += `<button id="reprint" class="ghost ps-clear">重送整单到厨房（标「重送」，可以打多次）</button>`;
     if (items.length) h += `<button id="clearTbl" class="ghost danger ps-clear">清空这桌</button>`;
     $("#cartBody").innerHTML = h;
     $("#cartSum").innerHTML = sumRows(c);
-    $("#payBtn").disabled = !items.length; $("#copyBill").disabled = !items.length;
+    const live = items.some((l) => l.q > 0);
+    $("#payBtn").disabled = !live; $("#copyBill").disabled = !live;
     const pend = kitchenDiff(items).length;
     $("#sendBtn").hidden = !CAN_PRINT; $("#sendBtn").disabled = !pend;
     $("#sendBtn").textContent = pend ? `下单打印 ${pend}` : "已全部下单";
@@ -211,14 +213,15 @@
   }
   $("#cartBody").addEventListener("click", (e) => {
     if (e.target.closest("#addCustom")) { openCustom(""); return; }
-    if (e.target.closest("#reprint")) { const o = order(); if (o) printKitchen(o.items.map((l) => ({ ...l, d: l.q })), "重打"); return; }
+    if (e.target.closest("#reprint")) { const o = order(); if (o) printKitchen(o.items.filter((l) => l.q > 0).map((l) => ({ ...l, d: l.q })), "重送", true); return; }
     const cl = e.target.closest("#clearTbl");
     if (cl) { twoTap(cl, "再点一次清空", () => { delete DB.open[cur]; save(); renderMenu(true); renderCart(); toast("这桌已清空"); }); return; }
-    const b = e.target.closest("[data-d]"); if (!b) return;
+    const b = e.target.closest("[data-d],[data-x]"); if (!b) return;
     const o = order(); if (!o) return;
     const i = +b.closest("[data-l]").dataset.l; const l = o.items[i]; if (!l) return;
-    l.q += +b.dataset.d;
-    if (l.q <= 0) o.items.splice(i, 1);
+    if (b.hasAttribute("data-x")) l.q = 0; else if (!l.q && l.s) l.q = l.s; else l.q += +b.dataset.d;
+    // 已经送过厨房的菜退掉时先留着（显示「已退」），下单打印时给厨房打一张「退」
+    if (l.q <= 0) { l.q = 0; if (!l.s) o.items.splice(i, 1); }
     if (!o.items.length && !o.note) delete DB.open[cur];
     save(); renderMenu(true); renderCart();
   });
@@ -289,7 +292,7 @@
     const list = (DB.days[day] = DB.days[day] || []);
     const no = list.reduce((m, b) => Math.max(m, b.no || 0), 0) + 1;
     const c = calc(o.items);
-    list.push({ no, u: o.u || uid(), t: cur, t0: o.t0, t1: now.toISOString(), items: o.items, note: o.note || "", pay: payWith, sub: c.sub, gst: c.gst, pst: c.pst, total: c.total });
+    list.push({ no, u: o.u || uid(), t: cur, t0: o.t0, t1: now.toISOString(), items: o.items.filter((l) => l.q > 0), note: o.note || "", pay: payWith, sub: c.sub, gst: c.gst, pst: c.pst, total: c.total });
     delete DB.open[cur]; save();
     $("#payModal").hidden = true;
     toast(`${cur} 已结账 ${money(c.total)}`);
@@ -440,9 +443,9 @@
   // 还没打到厨房的：d > 0 加单，d < 0 退菜
   function kitchenDiff(items) { return items.map((l) => ({ ...l, d: l.q - (l.s || 0) })).filter((l) => l.d); }
   function printerFor(g) { return PRINTERS.find((p) => Array.isArray(p.groups) && p.groups.includes(g)) || PRINTERS.find((p) => p.groups === "*") || PRINTERS[0]; }
-  const tkCss = `<meta name="format-detection" content="telephone=no"><style>body{width:576px;margin:0;font-family:sans-serif;color:#000}h1{font-size:64px;margin:0}h2{font-size:30px;margin:4px 0}.r{font-size:34px;font-weight:bold;margin:6px 0}.x{text-decoration:line-through}.s{font-size:24px}.t{display:flex;justify-content:space-between;font-size:26px}.tt{font-size:36px;font-weight:bold}hr{border:0;border-top:3px dashed #000}</style>`;
+  const tkCss = `<meta name="format-detection" content="telephone=no"><style>body{width:576px;margin:0;font-family:sans-serif;color:#000}h1{font-size:64px;margin:0}h2{font-size:30px;margin:4px 0}.r{font-size:34px;font-weight:bold;margin:6px 0}.x{text-decoration:line-through}.s{font-size:24px}.t{display:flex;justify-content:space-between;font-size:26px}.tt{font-size:36px;font-weight:bold}.tg{font-size:44px;font-weight:bold;border:4px solid #000;display:inline-block;padding:2px 10px;margin:4px 0}hr{border:0;border-top:3px dashed #000}</style>`;
   function kitchenHtml(t, pname, lines, tag, note) {
-    let h = `<html><head><meta charset="utf-8">${tkCss}</head><body><h1>${esc(t)}</h1><h2>${esc(pname)}${tag ? " · " + esc(tag) : ""}</h2><div class="s">${new Date().toLocaleString("zh-CN", { hour12: false })}</div><hr>`;
+    let h = `<html><head><meta charset="utf-8">${tkCss}</head><body><h1>${esc(t)}</h1><h2>${esc(pname)}</h2>${tag ? `<div class="tg">【${esc(tag)}】</div>` : ""}<div class="s">${new Date().toLocaleString("zh-CN", { hour12: false })}</div><hr>`;
     for (const l of lines) h += `<div class="r">${l.d < 0 ? "【退】" : ""}${Math.abs(l.d)} × ${esc(lineName(l))}</div>`;
     if (note) h += `<hr><div class="r">备注：${esc(note)}</div>`;
     return h + `<hr></body></html>`;
@@ -475,24 +478,26 @@
     let q; try { q = JSON.parse(localStorage.getItem(PQ)); } catch (e) { q = null; }
     history.replaceState(null, "", baseUrl() + ((q && q.ret) || ""));
     const code = sp.get("passprnt_code");
-    if (code && code !== "0") { localStorage.removeItem(PQ); setTimeout(() => toast(`打印失败：${sp.get("passprnt_message") || code}，检查打印机后点「重打整单」`), 300); return false; }
+    if (code && code !== "0") { localStorage.removeItem(PQ); setTimeout(() => toast(`打印失败：${sp.get("passprnt_message") || code}，检查打印机后点「下单打印」或「重送整单」`), 300); return false; }
     if (q && q.jobs.length) { setTimeout(nextJob, 400); return true; }
     localStorage.removeItem(PQ); setTimeout(() => toast("打印完成"), 300); return false;
   }
-  function printKitchen(lines, tag) {
+  function printKitchen(lines, tag, keep) {
     const o = order(); if (!o || !lines.length) return;
     const by = new Map();
     for (const l of lines) { const p = printerFor(l.g || ""); if (!by.has(p)) by.set(p, []); by.get(p).push(l); }
     const jobs = [...by].map(([p, ls]) => ({ port: p.port, label: `${cur} → ${p.name}`, html: kitchenHtml(cur, p.name, ls, tag, o.note) }));
-    for (const l of o.items) l.s = l.q; save(); renderCart();
+    if (!keep) { for (const l of o.items) l.s = l.q; o.items = o.items.filter((l) => l.q > 0); if (!o.items.length && !o.note) delete DB.open[cur]; }
+    save(); renderMenu(true); renderCart();
     runJobs(jobs);
   }
   function printReceipt(b) {
     const p = PRINTERS.find((x) => x.name === window.RECEIPT_PRINTER) || PRINTERS[0]; if (!p) return;
     runJobs([{ port: p.port, label: `${b.t} 小票`, html: receiptHtml(b) }]);
   }
-  $("#sendBtn").addEventListener("click", () => { const o = order(); if (!o) return; const d = kitchenDiff(o.items); printKitchen(d, (o.items.some((l) => l.s) ? "加单" : "")); });
-  $("#payRcpt").addEventListener("click", () => { const o = order(); if (!o) return; printReceipt({ t: cur, items: o.items, pay: payWith, t1: new Date().toISOString() }); });
+  $("#sendBtn").addEventListener("click", () => { const o = order(); if (!o) return; const d = kitchenDiff(o.items); const add = d.some((l) => l.d > 0), ret = d.some((l) => l.d < 0);
+    printKitchen(d, !o.items.some((l) => l.s) ? "" : add && ret ? "加单 / 退菜" : ret ? "退菜" : "加单"); });
+  $("#payRcpt").addEventListener("click", () => { const o = order(); if (!o) return; printReceipt({ t: cur, items: o.items.filter((l) => l.q > 0), pay: payWith, t1: new Date().toISOString() }); });
   $("#payRcpt").hidden = !CAN_PRINT;
 
   // ---------- 弹框 ----------
