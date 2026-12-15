@@ -11,8 +11,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="img/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="img/icon-180.png">
-  <link rel="stylesheet" href="css/style.css?v=20261215d">
-  <link rel="stylesheet" href="css/pos.css?v=20261215d">
+  <link rel="stylesheet" href="css/style.css?v=20261215e">
+  <link rel="stylesheet" href="css/pos.css?v=20261215e">
 </head>
 <body>
   <!-- 桌台 -->
@@ -125,6 +125,25 @@
     </div>
   </div>
 
+  <!-- 打印进度（每张都要点一下再跳到 PassPRNT） -->
+  <div id="printModal" class="modal" hidden>
+    <div class="panel" role="dialog" aria-modal="true">
+      <div class="ph"><b>打印</b></div>
+      <div id="pqText" class="ps-pq"></div>
+      <div class="pf"><button id="pqStop" class="ghost">放弃剩下的</button><button id="pqGo" class="primary"></button></div>
+    </div>
+  </div>
+
+  <!-- 重送：勾选 -->
+  <div id="resendModal" class="modal" hidden>
+    <div class="panel" role="dialog" aria-modal="true">
+      <div class="ph"><b>重送到厨房</b><button class="icon-btn" data-close aria-label="关闭">✕</button></div>
+      <div class="sec">勾上要重送的菜，单子上会标【重送】</div>
+      <div id="rsList"></div>
+      <div class="pf"><button id="rsAll" class="ghost">全选 / 全不选</button><button id="rsOk" class="primary">重送勾选的菜</button></div>
+    </div>
+  </div>
+
   <!-- 结账 -->
   <div id="payModal" class="modal" hidden>
     <div class="panel" role="dialog" aria-modal="true">
@@ -138,10 +157,10 @@
 
   <div id="toast" class="toast"></div>
 
-  <script src="data/config.js?v=20261215d"></script>
-  <script src="data/menu.js?v=20261215d"></script>
-  <script src="js/search.js?v=20261215d"></script>
-  <script src="js/pos.js?v=20261215d"></script>
+  <script src="data/config.js?v=20261215e"></script>
+  <script src="data/menu.js?v=20261215e"></script>
+  <script src="js/search.js?v=20261215e"></script>
+  <script src="js/pos.js?v=20261215e"></script>
   <!-- 可选：拼音库，用于拼音搜索；加载失败不影响使用 -->
   <script src="https://cdn.jsdelivr.net/npm/pinyin-pro@3.26.0/dist/index.js" async onload="window.POS && POS.onPinyinReady()"></script>
 </body>

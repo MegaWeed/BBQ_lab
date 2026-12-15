@@ -203,7 +203,7 @@
     });
     h += `<button id="addCustom" class="ps-add">＋ 临时加一项（菜单上没有的）</button>`;
     h += `<textarea id="note" class="note" placeholder="备注：不要辣、打包、折扣说明……">${esc(o ? o.note : "")}</textarea>`;
-    if (items.some((l) => l.s) && CAN_PRINT) h += `<button id="reprint" class="ghost ps-clear">重送整单到厨房（标「重送」，可以打多次）</button>`;
+    if (items.some((l) => l.s) && CAN_PRINT) h += `<button id="reprint" class="ghost ps-clear">重送到厨房（可以勾选菜，标「重送」）</button>`;
     if (items.length) h += `<button id="clearTbl" class="ghost danger ps-clear">清空这桌</button>`;
     $("#cartBody").innerHTML = h;
     $("#cartSum").innerHTML = sumRows(c);
@@ -216,7 +216,7 @@
   }
   $("#cartBody").addEventListener("click", (e) => {
     if (e.target.closest("#addCustom")) { openCustom(""); return; }
-    if (e.target.closest("#reprint")) { const o = order(); if (o) printKitchen(o.items.filter((l) => l.q > 0 && !l.nk).map((l) => ({ ...l, d: l.q })), "重送", true); return; }
+    if (e.target.closest("#reprint")) { openResend(); return; }
     const cl = e.target.closest("#clearTbl");
     if (cl) { twoTap(cl, "再点一次清空", () => { delete DB.open[cur]; save(); renderMenu(true); renderCart(); toast("这桌已清空"); }); return; }
     const b = e.target.closest("[data-d],[data-x]"); if (!b) return;
@@ -478,27 +478,44 @@
     return h;
   }
   const baseUrl = () => location.href.split(/[?#]/)[0];
+  // 打印队列：{ jobs: 还没打的, cur: 已经交给 PassPRNT 正在等结果的那张, ret, done }
+  // 苹果浏览器连续自动跳转会吞掉「在 PassPRNT 中打开」的提示，所以每一张都要人点一下按钮再跳
+  const readQ = () => { try { return JSON.parse(localStorage.getItem(PQ)); } catch (e) { return null; } };
+  const writeQ = (q) => { if (q && (q.cur || q.jobs.length)) localStorage.setItem(PQ, JSON.stringify(q)); else localStorage.removeItem(PQ); };
   function runJobs(jobs) {
     if (!jobs.length) { toast("没有要打的"); return; }
-    try { localStorage.setItem(PQ, JSON.stringify({ jobs, ret: location.hash })); } catch (e) {}
-    nextJob();
+    writeQ({ jobs, cur: null, ret: location.hash, done: 0, total: jobs.length });
+    sendJob();
   }
-  function nextJob() {
-    let q; try { q = JSON.parse(localStorage.getItem(PQ)); } catch (e) { q = null; }
-    if (!q || !q.jobs.length) { localStorage.removeItem(PQ); return; }
-    const j = q.jobs.shift(); localStorage.setItem(PQ, JSON.stringify(q));
-    toast(`正在打印：${j.label}`);
+  function sendJob(again) {
+    const q = readQ(); if (!q) return;
+    if (!again || !q.cur) { if (!q.jobs.length) { writeQ(null); return; } q.cur = q.jobs.shift(); }
+    writeQ(q);
+    const j = q.cur;
     location.href = "starpassprnt://v1/print/nopreview?back=" + encodeURIComponent(baseUrl() + "?pq=1") + "&port=" + encodeURIComponent(j.port) + "&size=3&html=" + encodeURIComponent(j.html);
+    setTimeout(showQ, 300);
   }
+  function showQ(err) {
+    const q = readQ(); const m = $("#printModal");
+    if (!q) { m.hidden = true; return; }
+    const n = (q.total || 0); const no = (q.done || 0) + 1;
+    if (err) { $("#pqText").innerHTML = `<b class="bad">打印失败：${esc(err)}</b><br>${esc(q.cur ? q.cur.label : "")}<br>检查打印机和 WiFi 后点「重试」`; $("#pqGo").textContent = "重试这一张"; $("#pqGo").dataset.mode = "again"; }
+    else if (q.cur) { $("#pqText").innerHTML = `正在打第 ${no}/${n} 张：<b>${esc(q.cur.label)}</b><br><small>没有跳到 PassPRNT 的话，点下面再发一次</small>`; $("#pqGo").textContent = "再发一次"; $("#pqGo").dataset.mode = "again"; }
+    else { $("#pqText").innerHTML = `已打 ${q.done || 0}/${n} 张，还有 ${q.jobs.length} 张<br>下一张：<b>${esc(q.jobs[0].label)}</b>`; $("#pqGo").textContent = `打印下一张（${no}/${n}）`; $("#pqGo").dataset.mode = "next"; }
+    m.hidden = false;
+  }
+  $("#pqGo").addEventListener("click", () => sendJob($("#pqGo").dataset.mode === "again"));
+  $("#pqStop").addEventListener("click", (e) => twoTap(e.target, "再点一次放弃", () => { writeQ(null); $("#printModal").hidden = true; toast("剩下的不打了"); }));
   // PassPRNT 打完会打开 ...pos.html?pq=1&passprnt_code=0&passprnt_message=SUCCESS
   function afterPrint() {
-    const sp = new URLSearchParams(location.search); if (!sp.has("pq")) return false;
-    let q; try { q = JSON.parse(localStorage.getItem(PQ)); } catch (e) { q = null; }
+    const sp = new URLSearchParams(location.search); const q = readQ();
+    if (!sp.has("pq")) { if (q) setTimeout(showQ, 300); return; } // 上次没打完：提示继续
     history.replaceState(null, "", baseUrl() + ((q && q.ret) || ""));
+    if (!q) return;
     const code = sp.get("passprnt_code");
-    if (code && code !== "0") { localStorage.removeItem(PQ); setTimeout(() => toast(`打印失败：${sp.get("passprnt_message") || code}，检查打印机后点「下单打印」或「重送整单」`), 300); return false; }
-    if (q && q.jobs.length) { setTimeout(nextJob, 400); return true; }
-    localStorage.removeItem(PQ); setTimeout(() => toast("打印完成"), 300); return false;
+    if (code && code !== "0") { setTimeout(() => showQ(sp.get("passprnt_message") || code), 300); return; }
+    q.cur = null; q.done = (q.done || 0) + 1; writeQ(q);
+    if (q.jobs.length) setTimeout(showQ, 300); else setTimeout(() => toast("全部打印完成"), 300);
   }
   function printKitchen(lines, tag, keep) {
     const o = order(); if (!o || !lines.length) return;
@@ -532,6 +549,22 @@
     const html = `<html><head><meta charset="utf-8">${tkCss}</head><body style="text-align:center"><h2>大川家 HOME BBQ LAB</h2><img src="${src}" style="width:420px;height:420px;margin:10px auto;display:block"><div class="r">手机扫码打开</div><div class="s">盘货订货 · 顶部「点单」进入点单</div></body></html>`;
     runJobs([{ port: p.port, label: "网站二维码", html }]);
   }
+  // 重送：勾选要重送的菜（默认全选）
+  function openResend() {
+    const o = order(); if (!o) return;
+    const ls = o.items.map((l, i) => [l, i]).filter(([l]) => l.q > 0 && !l.nk);
+    if (!ls.length) { toast("没有可以重送的菜"); return; }
+    $("#rsList").innerHTML = ls.map(([l, i]) => `<label class="ps-rs"><input type="checkbox" data-i="${i}" checked><span>${l.q} × ${esc(lineName(l))}</span></label>`).join("");
+    $("#resendModal").hidden = false;
+  }
+  $("#rsAll").addEventListener("click", () => { const cb = [...$("#rsList").querySelectorAll("input")]; const on = !cb.every((c) => c.checked); cb.forEach((c) => (c.checked = on)); });
+  $("#rsOk").addEventListener("click", () => {
+    const o = order(); if (!o) return;
+    const sel = [...$("#rsList").querySelectorAll("input:checked")].map((c) => o.items[+c.dataset.i]).filter(Boolean);
+    if (!sel.length) { toast("至少勾一道菜"); return; }
+    $("#resendModal").hidden = true;
+    printKitchen(sel.map((l) => ({ ...l, d: l.q })), "重送", true);
+  });
   function printReceipt(b) {
     const p = PRINTERS.find((x) => x.name === window.RECEIPT_PRINTER) || PRINTERS[0]; if (!p) return;
     runJobs([{ port: p.port, label: `${b.t} 小票`, html: receiptHtml(b) }]);
