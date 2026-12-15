@@ -457,6 +457,14 @@
     if (note) h += `<hr><div class="r">备注：${esc(note)}</div>`;
     return h + `<hr></body></html>`;
   }
+  // 总单的内容（不带 html 外壳）：这次新加的菜标「新」
+  function totalHtml(t, items, tag, note, fresh) {
+    const c = calc(items); const isNew = (l) => fresh.some((f) => f.d > 0 && f.n === l.n && f.p === l.p && (f.o || "") === (l.o || ""));
+    let h = `<h1>${esc(t)}</h1><h2>总单${tag ? "　【" + esc(tag) + "】" : ""}</h2><div class="s">${new Date().toLocaleString("zh-CN", { hour12: false })}</div><hr>`;
+    for (const l of items) h += `<div class="t" style="font-size:30px;font-weight:bold"><span>${isNew(l) && tag ? "新 " : ""}${l.q} × ${esc(lineName(l))}</span><span>${money(l.p * l.q)}</span></div>`;
+    if (note) h += `<hr><div class="r">备注：${esc(note)}</div>`;
+    return h + `<hr><div class="t"><span>共 ${c.n} 份　小计</span><span>${money(c.sub)}</span></div><div class="t tt"><span>合计（含税）</span><span>${money(c.total)}</span></div>`;
+  }
   function receiptHtml(b) {
     const c = calc(b.items);
     let h = `<html><head><meta charset="utf-8">${tkCss}</head><body><h2 style="text-align:center">大川家 HOME BBQ LAB</h2><div class="t"><span>桌号 ${esc(b.t)}</span><span>${new Date(b.t1 || Date.now()).toLocaleString("zh-CN", { hour12: false })}</span></div><hr>`;
@@ -498,6 +506,16 @@
       // 每道菜一段，中间印撕开线（PassPRNT 一次只能打一张，这样每台打印机只跳一次 App）
       if (p.split) jobs.push({ port: p.port, label: `${cur} → ${p.name}`, html: ls.map((l, i) => kitchenHtml(cur, `${p.name}　${i + 1}/${ls.length}`, [l], tag, o.note)).join("").replace(/<\/body><\/html><html><head>.*?<body>/g, `<div class="cut">✂ - - - - 撕开 - - - - ✂</div>`) });
       else jobs.push({ port: p.port, label: `${cur} → ${p.name}`, html: kitchenHtml(cur, p.name, ls, tag, o.note) });
+    }
+    // 总单：整桌现在所有的菜（含价格），打两张，打到小票那台；那台已经有单子就接在后面，不多跳一次
+    const live = o.items.filter((l) => l.q > 0);
+    const tp = PRINTERS.find((x) => x.name === window.RECEIPT_PRINTER) || PRINTERS[0];
+    if (live.length && tp) {
+      const one = totalHtml(cur, live, tag, o.note, lines);
+      const two = one + `<div class="cut">✂ - - - - 撕开 - - - - ✂</div>` + one;
+      const j = jobs.find((x) => x.port === tp.port);
+      if (j) j.html = j.html.replace("</body></html>", `<div class="cut">✂ - - - - 撕开 - - - - ✂</div>${two}</body></html>`);
+      else jobs.push({ port: tp.port, label: `${cur} 总单`, html: `<html><head><meta charset="utf-8">${tkCss}</head><body>${two}</body></html>` });
     }
     if (!keep) { for (const l of o.items) l.s = l.q; o.items = o.items.filter((l) => l.q > 0); if (!o.items.length && !o.note) delete DB.open[cur]; }
     save(); renderMenu(true); renderCart();
