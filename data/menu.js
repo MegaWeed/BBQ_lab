@@ -17,14 +17,16 @@ window.TAX = { gst: 0.05, pstAlc: 0.10 };
 
 // 厨房打印机（Star TSP100III 网线版）：手机上要装 Star PassPRNT App，网页通过它出单。
 // port 写 "TCP:打印机IP"（打印机关机后按住 FEED 再开机，打出的单子上有 IP）。
-// groups 是这台打印机负责的菜单大类（下面 MENU 的 group 名），"*" 表示其他没分配的都打到这台。
+// groups 是这台打印机负责的菜单大类（下面 MENU 的 group 名）；"*" 表示所有没被别的打印机指定的大类。
+// 一道菜会打到所有负责它的打印机（两台都写 "*" 就是两台各打一遍）。
+// split: true 表示每道菜单独打一张、切一刀；不写就是整桌一张。
 window.PRINTERS = [
-  { name: "凉菜", port: "TCP:192.168.0.207", groups: ["凉菜"] },
   { name: "烧烤", port: "TCP:192.168.0.203", groups: ["烧烤"] },
-  { name: "炒菜", port: "TCP:192.168.0.205", groups: "*" }
+  { name: "凉菜", port: "TCP:192.168.0.207", groups: "*", split: true },
+  { name: "炒锅", port: "TCP:192.168.0.205", groups: "*", split: true }
 ];
 // 结账时给客人的小票打到哪台（填上面的 name）
-window.RECEIPT_PRINTER = "炒菜";
+window.RECEIPT_PRINTER = "炒锅";
 
 // 付款方式（结账时选，晚上对账按方式分开合计）
 window.PAY_METHODS = ["刷卡", "现金", "转账", "其他"];
