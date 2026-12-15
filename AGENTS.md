@@ -38,6 +38,7 @@ js/app.js               订货页全部逻辑（IIFE，暴露 window.App）
 js/skewer.js            烤串库存页全部逻辑（IIFE）
 js/hours.js             工时页全部逻辑（IIFE，不依赖食材数据）
 js/pos.js               点单页全部逻辑（IIFE，暴露 window.POS）
+js/textprint.js         订货页、烤串页共用：把文字通过 Star PassPRNT 打到 INV_PRINTER（window.TextPrint）
 data/config.js          部门标签、单位、换日时间、烧烤小分类
 data/items.js           食材数据
 data/menu.js            点单菜单、价格、桌号、税率、付款方式

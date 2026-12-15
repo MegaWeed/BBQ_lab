@@ -434,6 +434,7 @@
   $("#sheetBody").addEventListener("input", (e) => {
     if (e.target.id === "note") { today().note = e.target.value; save(); renderPreview(); }
   });
+  $("#printBtn").addEventListener("click", () => { const t = orderText(day); if (!t || /暂无订货/.test(t)) { toast("订货单是空的"); return; } TextPrint.print(t); });
   $("#copyBtn").addEventListener("click", async () => {
     const ok = await copyText(currentText());
     const miss = histView ? 0 : Object.values(today().items).filter((r) => r.s === "add" && !r.q).length;

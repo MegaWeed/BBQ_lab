@@ -62,6 +62,7 @@
     <div id="sheetBody" class="sheet-body"></div>
     <div class="sheet-foot">
       <button id="copyBtn" class="primary">复制文本</button>
+      <button id="printBtn" class="ghost">打印</button>
       <button id="resetBtn" class="ghost danger">清空今天</button>
     </div>
   </div>
@@ -86,10 +87,11 @@
 
   <div id="toast" class="toast"></div>
 
-  <script src="data/config.js"></script>
+  <script src="data/config.js?v=20261215a"></script>
   <script src="data/items.js"></script>
   <script src="js/search.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/textprint.js?v=20261215a"></script>
+  <script src="js/app.js?v=20261215a"></script>
   <!-- 可选：拼音库，只在新增食材没填 py 字段时用于自动生成拼音；加载失败不影响使用 -->
   <script src="https://cdn.jsdelivr.net/npm/pinyin-pro@3.26.0/dist/index.js" async onload="window.App && App.onPinyinReady()"></script>
 </body>

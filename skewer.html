@@ -36,6 +36,7 @@
 
   <div class="sheet-foot sk-foot">
     <button id="copyBtn" class="primary">复制盘点</button>
+    <button id="printBtn" class="ghost">打印</button>
     <button id="sumBtn" class="ghost sum-btn">汇总</button>
   </div>
 
@@ -61,14 +62,15 @@
       <span class="icon-btn"></span>
     </div>
     <div id="sumBody" class="sheet-body"></div>
-    <div class="sheet-foot"><button id="sumCopy" class="primary">复制汇总</button></div>
+    <div class="sheet-foot"><button id="sumCopy" class="primary">复制汇总</button><button id="sumPrint" class="ghost">打印汇总</button></div>
   </div>
 
   <div id="toast" class="toast"></div>
 
-  <script src="data/config.js"></script>
+  <script src="data/config.js?v=20261215a"></script>
   <script src="data/items.js"></script>
   <script src="js/search.js"></script>
-  <script src="js/skewer.js"></script>
+  <script src="js/textprint.js?v=20261215a"></script>
+  <script src="js/skewer.js?v=20261215a"></script>
 </body>
 </html>

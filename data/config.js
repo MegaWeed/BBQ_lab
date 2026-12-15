@@ -31,3 +31,6 @@ window.BBQ_CATS = ["羊肉", "牛肉", "猪肉", "鸡肉", "素菜", "海鲜"];
 // 烤串库存页的默认单位，以及弹框里可选的单位（某个食材改过单位会单独记住）
 window.SKEWER_UNIT = "盒";
 window.SKEWER_UNITS = ["盒", "串", "斤", "袋", "个", "只"];
+
+// 订货单 / 烤串盘点的「打印」打到哪台打印机（Star PassPRNT，"TCP:打印机IP"）。目前是烧烤那台。
+window.INV_PRINTER = "TCP:192.168.0.203";

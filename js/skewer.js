@@ -256,6 +256,8 @@
     if (e.target.closest("[data-order]")) { const on = toggleOrder(id); buzz(10); toast(on ? `已加入订货单：${byId[id].name}` : `已移出订货单：${byId[id].name}`); return render(); }
     if (e.target.closest("[data-target]")) openNum(id, "t");
   });
+  $("#printBtn").addEventListener("click", () => TextPrint.print(stockText()));
+  $("#sumPrint").addEventListener("click", () => TextPrint.print(summaryText()));
   $("#copyBtn").addEventListener("click", async () => toast((await copyText(stockText())) ? "盘点已复制" : "复制失败"));
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { const d = bizDate(); if (d !== day) { day = d; render(); toast("新的一天"); } else render(); } });
 
