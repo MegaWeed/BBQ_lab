@@ -114,9 +114,10 @@
     const today = DB.days[bizDay(Date.now())] || [];
     const tt = today.reduce((s, b) => s + calc(b.items).total, 0);
     h += `<div class="hint ps-today">今天已结账 ${today.length} 单，合计 ${money(tt)}</div>`;
+    if (CAN_PRINT) h += `<button id="printQr" class="ghost ps-qrbtn">打印网站二维码</button>`;
     $("#tables").innerHTML = h;
   }
-  $("#tables").addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (b) go(b.dataset.t); });
+  $("#tables").addEventListener("click", (e) => { if (e.target.closest("#printQr")) { printQr(); return; } const b = e.target.closest("[data-t]"); if (b) go(b.dataset.t); });
   $("#backTables").addEventListener("click", () => go(""));
 
   // ---------- 点菜 ----------
@@ -501,6 +502,14 @@
     if (!keep) { for (const l of o.items) l.s = l.q; o.items = o.items.filter((l) => l.q > 0); if (!o.items.length && !o.note) delete DB.open[cur]; }
     save(); renderMenu(true); renderCart();
     runJobs(jobs);
+  }
+  // 打印网站二维码（img/site-qr.png，扫了打开 https://megaweed.github.io/BBQ_lab/），打到小票那台
+  async function printQr() {
+    const p = PRINTERS.find((x) => x.name === window.RECEIPT_PRINTER) || PRINTERS[0]; if (!p) return;
+    let src = new URL("img/site-qr.png", location.href).href;
+    try { const bl = await (await fetch("img/site-qr.png")).blob(); src = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(bl); }); } catch (e) {}
+    const html = `<html><head><meta charset="utf-8">${tkCss}</head><body style="text-align:center"><h2>大川家 HOME BBQ LAB</h2><img src="${src}" style="width:420px;height:420px;margin:10px auto;display:block"><div class="r">手机扫码打开</div><div class="s">盘货订货 · 顶部「点单」进入点单</div></body></html>`;
+    runJobs([{ port: p.port, label: "网站二维码", html }]);
   }
   function printReceipt(b) {
     const p = PRINTERS.find((x) => x.name === window.RECEIPT_PRINTER) || PRINTERS[0]; if (!p) return;
