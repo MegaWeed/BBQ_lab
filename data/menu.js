@@ -333,6 +333,60 @@ window.MENU = [
     ] }
   ] },
 
+  { group: "早餐", sections: [
+    { name: "早餐套餐", items: [
+      { name: "套餐A 小笼包+豆腐脑+茶叶蛋", price: 18.49 },
+      { name: "套餐B 羊汤+馅饼+茶叶蛋", price: 26.48 },
+      { name: "套餐C 小米粥+酱黄瓜+烤肠", price: 13 },
+      { name: "套餐D 煎饼果子+豆腐脑+烤肠", price: 17.99 },
+      { name: "套餐E 烧麦+小米粥+茶叶蛋", price: 17.49 },
+      { name: "套餐F 包子+小馄饨+茶叶蛋", price: 23.99 },
+      { name: "套餐G 豆浆+油条+烤肠", price: 16 },
+      { name: "套餐H 豆腐脑+油条+茶叶蛋", price: 13.5 }
+    ] },
+    { name: "早餐单点", items: [
+      { name: "祖传一口一个小笼包", price: 10.99 },
+      { name: "必点招牌烧麦", price: 10.99 },
+      { name: "小野馄饨", price: 10.99 },
+      { name: "招牌嘎嘎脆水晶锅贴", price: 12.99 },
+      { name: "馅饼（2张）", price: 11.99 },
+      { name: "羊汤（羊肉羊杂）", price: 12.99 },
+      { name: "校门口烤肠（2根）", price: 6 },
+      { name: "紫菜蛋花汤", price: 6 },
+      { name: "古法八宝粥", price: 6 },
+      { name: "小米粥", price: 5 },
+      { name: "茶叶蛋", price: 2.5 },
+      { name: "煎饼果子", price: 6.99 },
+      { name: "酱香酥饼夹一切（含蛋）", price: 8.99 },
+      { name: "鸡蛋口袋", price: 8.99 },
+      { name: "东北豆腐脑", price: 6 },
+      { name: "自制油条", price: 6 },
+      { name: "糖油饼", price: 8.99 },
+      { name: "酱黄瓜", price: 3 },
+      { name: "椒榨菜", price: 2 },
+      { name: "榨菜", price: 2 }
+    ] },
+    { name: "加料", items: [
+      { name: "加鸡蛋", price: 1.99 },
+      { name: "加奥尔良鸡柳", price: 3.99 },
+      { name: "加午餐肉", price: 3.99 },
+      { name: "加土豆丝", price: 2.99 },
+      { name: "加生菜", price: 2.99 },
+      { name: "加王中王", price: 2.49 },
+      { name: "加薄脆", price: 1.99 },
+      { name: "加油条", price: 1.99 }
+    ] },
+    { name: "暖心饮品", items: [
+      { name: "冻柠茶", price: 5.5 },
+      { name: "冻鸳鸯", price: 5.5 },
+      { name: "冻奶茶", price: 5.5 },
+      { name: "冻华田", price: 5.5 },
+      { name: "有机冰甜豆浆", price: 5 },
+      { name: "黑糖红枣", price: 6 },
+      { name: "蜂蜜柚子", price: 6 }
+    ] }
+  ] },
+
   { group: "自定义", sections: [
     { name: "自定义项目", items: [
       { name: "自定义项目", custom: true }
