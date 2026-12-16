@@ -456,7 +456,7 @@
     const all = PRINTERS.filter((p) => p.groups === "*" && !(p.except || []).includes(g));
     return all.length ? all : PRINTERS.slice(0, 1);
   }
-  const tkCss = `<meta name="format-detection" content="telephone=no"><style>body{width:576px;margin:0;font-family:sans-serif;color:#000}h1{font-size:128px;margin:0}h2{font-size:60px;margin:4px 0}.r{font-size:68px;font-weight:bold;margin:6px 0}.x{text-decoration:line-through}.s{font-size:48px}.t{display:flex;justify-content:space-between;font-size:52px}.t span:last-child{white-space:nowrap;margin-left:12px}.tt{font-size:72px;font-weight:bold}.cut{font-size:52px;text-align:center;margin:220px 0 240px;letter-spacing:2px}.tg{font-size:88px;font-weight:bold;border:4px solid #000;display:inline-block;padding:2px 10px;margin:4px 0}hr{border:0;border-top:3px dashed #000}</style>`;
+  const tkCss = `<meta name="format-detection" content="telephone=no"><style>body{width:576px;margin:0;font-family:sans-serif;color:#000}h1{font-size:96px;margin:0}h2{font-size:45px;margin:4px 0}.r{font-size:51px;font-weight:bold;margin:6px 0}.x{text-decoration:line-through}.s{font-size:36px}.t{display:flex;justify-content:space-between;font-size:39px}.t span:last-child{white-space:nowrap;margin-left:12px}.tt{font-size:54px;font-weight:bold}.cut{font-size:39px;text-align:center;margin:220px 0 240px;letter-spacing:2px}.tg{font-size:66px;font-weight:bold;border:4px solid #000;display:inline-block;padding:2px 10px;margin:4px 0}hr{border:0;border-top:3px dashed #000}</style>`;
   function kitchenHtml(t, pname, lines, tag, note) {
     let h = `<html><head><meta charset="utf-8">${tkCss}</head><body><h1>${esc(t)}</h1><h2>${esc(pname)}</h2>${tag ? `<div class="tg">【${esc(tag)}】</div>` : ""}<div class="s">${new Date().toLocaleString("zh-CN", { hour12: false })}</div><hr>`;
     for (const l of lines) h += `<div class="r">${l.d < 0 ? "【退】" : ""}${Math.abs(l.d)} × ${esc(lineName(l))}</div>`;
@@ -467,7 +467,7 @@
   function totalHtml(t, items, tag, note, fresh) {
     const c = calc(items); const isNew = (l) => fresh.some((f) => f.d > 0 && f.n === l.n && f.p === l.p && (f.o || "") === (l.o || ""));
     let h = `<h1>${esc(t)}</h1><h2>总单${tag ? "　【" + esc(tag) + "】" : ""}</h2><div class="s">${new Date().toLocaleString("zh-CN", { hour12: false })}</div><hr>`;
-    for (const l of items) h += `<div class="t" style="font-size:60px;font-weight:bold"><span>${isNew(l) && tag ? "新 " : ""}${l.q} × ${esc(lineName(l))}</span><span>${money(l.p * l.q)}</span></div>`;
+    for (const l of items) h += `<div class="t" style="font-size:45px;font-weight:bold"><span>${isNew(l) && tag ? "新 " : ""}${l.q} × ${esc(lineName(l))}</span><span>${money(l.p * l.q)}</span></div>`;
     if (note) h += `<hr><div class="r">备注：${esc(note)}</div>`;
     return h + `<hr><div class="t"><span>共 ${c.n} 份　小计</span><span>${money(c.sub)}</span></div><div class="t tt"><span>合计（含税）</span><span>${money(c.total)}</span></div>`;
   }

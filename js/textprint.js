@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const css = `<meta name="format-detection" content="telephone=no"><style>body{width:576px;margin:0;font-family:sans-serif;color:#000}.l{font-size:64px;line-height:1.35;white-space:pre-wrap;word-break:break-all}.h{font-size:84px;font-weight:bold;margin-bottom:8px}.g{font-size:68px;font-weight:bold;margin-top:14px;border-bottom:3px solid #000}.s{font-size:44px;margin-top:20px}</style>`;
+  const css = `<meta name="format-detection" content="telephone=no"><style>body{width:576px;margin:0;font-family:sans-serif;color:#000}.l{font-size:48px;line-height:1.35;white-space:pre-wrap;word-break:break-all}.h{font-size:63px;font-weight:bold;margin-bottom:8px}.g{font-size:51px;font-weight:bold;margin-top:14px;border-bottom:3px solid #000}.s{font-size:33px;margin-top:20px}</style>`;
   function toHtml(text) {
     const lines = String(text).split("\n");
     const now = new Date();
