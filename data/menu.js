@@ -218,12 +218,12 @@ window.MENU = [
 
   { group: "家乡菜", sections: [
     { name: "精致家乡菜", items: [
-      { name: "麻辣涮肚土豆粉", price: 35 },
+      { name: "麻辣涮肚土豆粉", price: 35, printers: ["凉菜"] },
       { name: "锅包肉", price: 28 },
       { name: "酸辣鸡杂", price: 26 },
       { name: "瓦罐海带排骨汤", price: 12.99 },
-      { name: "羊肉/羊杂汤 小份", price: 15, opts: ["羊肉", "羊杂"] },
-      { name: "羊肉/羊杂汤 大份", price: 38, opts: ["羊肉", "羊杂"] },
+      { name: "羊肉/羊杂汤 小份", price: 15, printers: ["凉菜"], opts: ["羊肉", "羊杂"] },
+      { name: "羊肉/羊杂汤 大份", price: 38, printers: ["凉菜"], opts: ["羊肉", "羊杂"] },
       { name: "烧饼", price: 4.99 },
       { name: "锅气香菜炒牛肉", price: 28 },
       { name: "水煮肉片", price: 25 },
