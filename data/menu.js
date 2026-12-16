@@ -156,7 +156,7 @@ window.MENU = [
 
   { group: "小吃", sections: [
     { name: "必点榜", items: [
-      { name: "小龙虾尾盖饭", price: 26.99 },
+      { name: "小龙虾尾盖饭", price: 26.99, printers: ["炒锅"] },
       { name: "经典烤冷面", price: 8.99 },
       { name: "烤冷面 加蛋", price: 2 },
       { name: "烤冷面 加午餐肉", price: 2 },
@@ -165,24 +165,24 @@ window.MENU = [
       { name: "烤冷面 加臭豆腐汁", price: 3 },
       { name: "长春炒粉", price: 12.99 },
       { name: "酱大骨（份）", price: 24.99 },
-      { name: "嗦指龙虾尾", price: 38 },
-      { name: "嗦指龙虾尾 加面", price: 6 },
+      { name: "嗦指龙虾尾", price: 38, printers: ["炒锅"] },
+      { name: "嗦指龙虾尾 加面", price: 6, printers: ["炒锅"] },
       { name: "薯塔", price: 7.99, opts: ["辣", "不辣"] }
     ] },
     { name: "王牌小吃", items: [
-      { name: "锦州麻辣拌", price: 17.99 },
-      { name: "韭菜煎饼盒子 4个", price: 12.99 },
-      { name: "东北TACO", price: 14.99 },
+      { name: "锦州麻辣拌", price: 17.99, printers: ["凉菜"] },
+      { name: "韭菜煎饼盒子 4个", price: 12.99, printers: ["凉菜"] },
+      { name: "东北TACO", price: 14.99, printers: ["凉菜"] },
       { name: "校门口烤肠 2根", price: 7.5 },
       { name: "养生虾皮鸡蛋糕", price: 12.99 },
-      { name: "灵魂薯条", price: 10.99 },
-      { name: "炸物摩天轮", price: 28 },
-      { name: "牛肉馅饼 2张", price: 11.99 },
-      { name: "拉丝芝士玉米", price: 13.99 },
-      { name: "大川臭豆腐", price: 12.99 },
-      { name: "灵魂炸鸡架 大份", price: 28.99 },
-      { name: "灵魂炸鸡架 小份", price: 15.99 },
-      { name: "特制QQ炒饼", price: 16.99 }
+      { name: "灵魂薯条", price: 10.99, printers: ["凉菜"] },
+      { name: "炸物摩天轮", price: 28, printers: ["凉菜"] },
+      { name: "牛肉馅饼 2张", price: 11.99, printers: ["凉菜"] },
+      { name: "拉丝芝士玉米", price: 13.99, printers: ["凉菜"] },
+      { name: "大川臭豆腐", price: 12.99, printers: ["凉菜"] },
+      { name: "灵魂炸鸡架 大份", price: 28.99, printers: ["凉菜"] },
+      { name: "灵魂炸鸡架 小份", price: 15.99, printers: ["凉菜"] },
+      { name: "特制QQ炒饼", price: 16.99, printers: ["凉菜"] }
     ] }
   ] },
 
