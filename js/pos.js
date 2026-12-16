@@ -15,7 +15,7 @@
   const cents = (p) => Math.round(Number(p) * 100);
   const ITEMS = [];
   MENU.forEach((g) => (g.sections || []).forEach((s) => (s.items || []).forEach((it) => {
-    ITEMS.push({ name: it.name, p: cents(it.price || 0), a: !!(it.alc ?? s.alc), ask: !!it.ask, nk: !!it.noKitchen, cu: !!it.custom, opts: it.opts || null, group: g.group, sec: s.name, aliases: [g.group + s.name] });
+    ITEMS.push({ name: it.name, p: cents(it.price || 0), a: !!(it.alc ?? s.alc), ask: !!it.ask, nk: !!it.noKitchen, cu: !!it.custom, pr: it.printers || null, opts: it.opts || null, group: g.group, sec: s.name, aliases: [g.group + s.name] });
   })));
   const prep = () => { if (window.Fuzzy) Fuzzy.prepare(ITEMS); };
   prep();
@@ -447,7 +447,10 @@
   // 还没打到厨房的：d > 0 加单，d < 0 退菜
   function kitchenDiff(items) { return items.filter((l) => !l.nk).map((l) => ({ ...l, d: l.q - (l.s || 0) })).filter((l) => l.d); }
   // 一道菜打到哪些打印机：指定了这个大类的打印机；没有就是所有写了 "*" 且 except 里没有这个大类的
-  function printersFor(g) {
+  // 菜单里单道菜写了 printers: ["凉菜"] 的，只打到这些打印机
+  function printersFor(g, name) {
+    const it = name && ITEMS.find((x) => x.name === name && x.group === g);
+    if (it && it.pr) { const own = PRINTERS.filter((p) => it.pr.includes(p.name)); if (own.length) return own; }
     const hit = PRINTERS.filter((p) => Array.isArray(p.groups) && p.groups.includes(g));
     if (hit.length) return hit;
     const all = PRINTERS.filter((p) => p.groups === "*" && !(p.except || []).includes(g));
@@ -520,7 +523,7 @@
   function printKitchen(lines, tag, keep) {
     const o = order(); if (!o || !lines.length) return;
     const by = new Map();
-    for (const l of lines) for (const p of printersFor(l.g || "")) { if (!by.has(p)) by.set(p, []); by.get(p).push(l); }
+    for (const l of lines) for (const p of printersFor(l.g || "", l.n)) { if (!by.has(p)) by.set(p, []); by.get(p).push(l); }
     const jobs = [];
     for (const [p, ls] of by) {
       // 每道菜一段，中间印撕开线（PassPRNT 一次只能打一张，这样每台打印机只跳一次 App）
