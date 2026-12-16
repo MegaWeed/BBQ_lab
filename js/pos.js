@@ -457,6 +457,8 @@
     return all.length ? all : PRINTERS.slice(0, 1);
   }
   const tkCss = `<meta name="format-detection" content="telephone=no"><style>body{width:576px;margin:0;font-family:sans-serif;color:#000}h1{font-size:96px;margin:0}h2{font-size:45px;margin:4px 0}.r{font-size:51px;font-weight:bold;margin:6px 0}.x{text-decoration:line-through}.s{font-size:36px}.t{display:flex;justify-content:space-between;font-size:39px}.t span:last-child{white-space:nowrap;margin-left:12px}.tt{font-size:54px;font-weight:bold}.cut{font-size:39px;text-align:center;margin:220px 0 240px;letter-spacing:2px}.tg{font-size:66px;font-weight:bold;border:4px solid #000;display:inline-block;padding:2px 10px;margin:4px 0}hr{border:0;border-top:3px dashed #000}</style>`;
+  // 给客人的小票用原来的小字号（厨房单字大）
+  const rcCss = tkCss.replace(/font-size:(\d+)px/g, (m, n) => `font-size:${Math.round(n / 1.5)}px`);
   function kitchenHtml(t, pname, lines, tag, note) {
     let h = `<html><head><meta charset="utf-8">${tkCss}</head><body><h1>${esc(t)}</h1><h2>${esc(pname)}</h2>${tag ? `<div class="tg">【${esc(tag)}】</div>` : ""}<div class="s">${new Date().toLocaleString("zh-CN", { hour12: false })}</div><hr>`;
     for (const l of lines) h += `<div class="r">${l.d < 0 ? "【退】" : ""}${Math.abs(l.d)} × ${esc(lineName(l))}</div>`;
@@ -473,7 +475,7 @@
   }
   function receiptHtml(b) {
     const c = calc(b.items);
-    let h = `<html><head><meta charset="utf-8">${tkCss}</head><body><h2 style="text-align:center">大川家 HOME BBQ LAB</h2><div class="t"><span>桌号 ${esc(b.t)}</span><span>${new Date(b.t1 || Date.now()).toLocaleString("zh-CN", { hour12: false })}</span></div><hr>`;
+    let h = `<html><head><meta charset="utf-8">${rcCss}</head><body><h2 style="text-align:center">大川家 HOME BBQ LAB</h2><div class="t"><span>桌号 ${esc(b.t)}</span><span>${new Date(b.t1 || Date.now()).toLocaleString("zh-CN", { hour12: false })}</span></div><hr>`;
     for (const l of b.items) h += `<div class="t"><span>${esc(lineName(l))} ×${l.q}</span><span>${money(l.p * l.q)}</span></div>`;
     h += `<hr><div class="t"><span>小计</span><span>${money(c.sub)}</span></div><div class="t"><span>GST ${pct(TAX.gst)}</span><span>${money(c.gst)}</span></div>`;
     if (c.pst) h += `<div class="t"><span>PST ${pct(TAX.pstAlc)}（酒水）</span><span>${money(c.pst)}</span></div>`;
