@@ -165,7 +165,7 @@ window.MENU = [
       { name: "酱大骨（份）", price: 24.99 },
       { name: "嗦指龙虾尾", price: 38 },
       { name: "嗦指龙虾尾 加面", price: 6 },
-      { name: "薯塔", price: 7.99 }
+      { name: "薯塔", price: 7.99, opts: ["辣", "不辣"] }
     ] },
     { name: "王牌小吃", items: [
       { name: "锦州麻辣拌", price: 17.99 },
