@@ -175,7 +175,7 @@ window.MENU = [
       { name: "东北TACO", price: 14.99, printers: ["凉菜"] },
       { name: "校门口烤肠 2根", price: 7.5 },
       { name: "养生虾皮鸡蛋糕", price: 12.99, printers: ["炒锅"] },
-      { name: "灵魂薯条", price: 10.99, printers: ["凉菜"] },
+      { name: "灵魂薯条", price: 10.99, printers: ["炒锅"] },
       { name: "炸物摩天轮", price: 28, printers: ["凉菜"] },
       { name: "牛肉馅饼 2张", price: 11.99, printers: ["凉菜"] },
       { name: "拉丝芝士玉米", price: 13.99, printers: ["凉菜"] },

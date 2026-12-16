@@ -400,7 +400,7 @@
     }
     return out;
   }
-  const cleanItems = (items) => items.filter((l) => l && l.n && l.q > 0).map((l) => ({ n: String(l.n), o: String(l.o || ""), p: Math.round(+l.p) || 0, a: !!l.a, q: Math.round(+l.q) || 1, g: String(l.g || ""), s: Math.max(0, Math.round(+l.s) || 0) }));
+  const cleanItems = (items) => items.filter((l) => l && l.n && l.q > 0).map((l) => ({ n: String(l.n), o: String(l.o || ""), p: Math.round(+l.p) || 0, a: !!l.a, q: Math.round(+l.q) || 1, g: String(l.g || ""), s: Math.max(0, Math.round(+l.s) || 0), ...(l.nk ? { nk: 1 } : {}) }));
   function importText(text) {
     const codes = parseCodes(text);
     const r = { open: 0, merged: 0, bills: 0, dup: 0 };
@@ -449,7 +449,9 @@
   // 一道菜打到哪些打印机：指定了这个大类的打印机；没有就是所有写了 "*" 且 except 里没有这个大类的
   // 菜单里单道菜写了 printers: ["凉菜"] 的，只打到这些打印机
   function printersFor(g, name) {
-    const it = name && ITEMS.find((x) => x.name === name && x.group === g);
+    // 老单子、别的手机导入的单子可能没记大类，按菜名在菜单里找回来
+    const it = name && (ITEMS.find((x) => x.name === name && x.group === g) || ITEMS.find((x) => x.name === name));
+    if (it && !g) g = it.group;
     if (it && it.pr) { const own = PRINTERS.filter((p) => it.pr.includes(p.name)); if (own.length) return own; }
     const hit = PRINTERS.filter((p) => Array.isArray(p.groups) && p.groups.includes(g));
     if (hit.length) return hit;
