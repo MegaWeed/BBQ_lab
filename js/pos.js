@@ -15,7 +15,7 @@
   const cents = (p) => Math.round(Number(p) * 100);
   const ITEMS = [];
   MENU.forEach((g) => (g.sections || []).forEach((s) => (s.items || []).forEach((it) => {
-    ITEMS.push({ name: it.name, p: cents(it.price || 0), a: !!(it.alc ?? s.alc), ask: !!it.ask, nk: !!it.noKitchen, cu: !!it.custom, pr: it.printers || null, opts: it.opts || null, group: g.group, sec: s.name, aliases: [g.group + s.name] });
+    ITEMS.push({ name: it.name, p: cents(it.price || 0), a: !!(it.alc ?? s.alc), ask: !!it.ask, nk: !!it.noKitchen, cu: !!it.custom, pr: it.printers || null, opts: it.opts || null, op: it.optPrice || null, group: g.group, sec: s.name, aliases: [g.group + s.name] });
   })));
   const prep = () => { if (window.Fuzzy) Fuzzy.prepare(ITEMS); };
   prep();
@@ -125,12 +125,12 @@
   let query = "";
   const order = () => DB.open[cur];
   function ensure() { return (DB.open[cur] = DB.open[cur] || { u: uid(), items: [], note: "", t0: new Date().toISOString() }); }
-  function countOf(it) { const o = order(); if (!o) return 0; return o.items.reduce((s, l) => s + (l.n === it.name && (it.ask || l.p === it.p) ? l.q : 0), 0); }
+  function countOf(it) { const o = order(); if (!o) return 0; return o.items.reduce((s, l) => s + (l.n === it.name && (it.ask || it.op || l.p === it.p) ? l.q : 0), 0); }
   function itemBtn(it, idx) {
     const n = countOf(it);
     return `<button class="ps-item ${n ? "has" : ""}" data-i="${idx}">
       <span class="nm">${esc(it.name)}${it.opts ? `<small>选口味</small>` : ""}${query ? `<small>${esc(it.group)} · ${esc(it.sec)}</small>` : ""}</span>
-      <span class="pr">${it.cu ? "自己填名称和价格" : it.ask ? "自己填价格" : money(it.p)}</span>${n ? `<span class="ct">${n}</span>` : ""}</button>`;
+      <span class="pr">${it.cu ? "自己填名称和价格" : it.ask ? "自己填价格" : it.op ? money(Math.min(...Object.values(it.op).map(cents))) + " 起" : money(it.p)}</span>${n ? `<span class="ct">${n}</span>` : ""}</button>`;
   }
   function renderGroups() {
     const h = MENU.map((g) => `<button class="chip ${g.group === curGroup && !query ? "on" : ""}" data-g="${esc(g.group)}">${esc(g.group)}</button>`).join("");
@@ -180,12 +180,12 @@
     if (it.cu) { openCustom(""); return; }
     if (it.ask) { openCustom(it.name, it); return; }
     if (it.opts) {
-      optItem = it; $("#optName").textContent = `${it.name}  ${money(it.p)}`;
-      $("#optList").innerHTML = it.opts.map((o) => `<button class="qk" data-o="${esc(o)}">${esc(o)}</button>`).join("");
+      optItem = it; $("#optName").textContent = it.op ? it.name : `${it.name}  ${money(it.p)}`;
+      $("#optList").innerHTML = it.opts.map((o) => `<button class="qk" data-o="${esc(o)}">${esc(o)}${it.op && it.op[o] != null ? `<br><small>${money(cents(it.op[o]))}</small>` : ""}</button>`).join("");
       $("#optModal").hidden = false;
     } else addItem(it);
   });
-  $("#optList").addEventListener("click", (e) => { const b = e.target.closest("[data-o]"); if (!b || !optItem) return; $("#optModal").hidden = true; addItem(optItem, b.dataset.o); });
+  $("#optList").addEventListener("click", (e) => { const b = e.target.closest("[data-o]"); if (!b || !optItem) return; $("#optModal").hidden = true; const o = b.dataset.o; addItem(optItem.op && optItem.op[o] != null ? { ...optItem, p: cents(optItem.op[o]) } : optItem, o); });
 
   // ---------- 账单 ----------
   function renderCart() {
